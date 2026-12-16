@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de Defesas de Trânsito - Versão 2 (Teste)</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#edf1f6;font-family:Arial,sans-serif;color:#243247}
+main{max-width:1100px;margin:auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 3px 14px #0002}
+header{display:flex;align-items:center;gap:16px;background:#153b63;padding:12px 16px;border-radius:8px;margin-bottom:14px}
+header img{max-height:70px;max-width:170px;background:#fff;padding:4px;border-radius:6px}
+header h1{flex:1;margin:0;font-size:21px;color:#fff;text-align:center}
+.abas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.aba{background:#dbe5f0;color:#153b63;font-weight:bold;padding:10px 14px;border:0;border-radius:6px;cursor:pointer}
+.aba.on{background:#153b63;color:#fff}
+.sec{display:none}.sec.on{display:block}
+h2{font-size:18px;color:#174b78;border-bottom:1px solid #dce3eb;padding-bottom:8px;margin-top:24px}
+h3{color:#174b78}
+label{display:block;font-weight:bold;margin:12px 0 5px;font-size:14px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #bbc7d5;border-radius:6px;font-size:14px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.grid,.grid3{grid-template-columns:1fr}main{padding:14px}}
+button{border:0;border-radius:6px;padding:10px 14px;margin:7px 5px 7px 0;font-weight:bold;cursor:pointer;color:#fff}
+.blue{background:#1769aa}.green{background:#16844c}.gray{background:#64748b}.red{background:#b83232}.gold{background:#a66b08}
+.panel{background:#f5f8fc;border:1px solid #d7e0eb;border-radius:8px;padding:14px;margin:12px 0}
+.checks label{font-weight:normal;display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.checks input{width:auto;margin-top:3px}
+.small{font-size:12px;color:#66758a;line-height:1.5}
+.oculto{display:none}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{border:1px solid #ccd6e2;padding:6px;text-align:left}
+th{background:#eef3f9}
+.tablewrap{overflow-x:auto}
+.lista-multas th,.lista-multas td{text-align:center}
+.lista-multas td.nw{white-space:nowrap}
+#resultado{background:#fff;border:1px solid #ccd6e2;padding:24px;border-radius:8px;min-height:180px;font-family:"Times New Roman",serif;font-size:12pt;line-height:1.5}
+#resultado pre{white-space:pre-wrap;font-family:"Times New Roman",serif;font-size:12pt;margin:0}
+#resultado .cab{text-align:center;margin-bottom:12px}
+#resultado .cab img{max-height:80px}
+.login-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center;}
+.login-overlay.open{display:flex;}
+.login-box{background:#fff;border-radius:16px;padding:28px;width:360px;max-width:94%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.3);}
+.login-box h2{font-size:20px;color:#153b63;margin:0 0 10px;border:0;padding:0;}
+.login-box p{font-size:13px;color:#66758a;margin:0 0 12px;}
+.login-box input{margin-bottom:10px;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:44px;}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;color:#64748b;padding:6px;margin:0;line-height:0;}
+.btn-hdr{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:bold;margin:0;}
+.btn-hdr:hover{background:rgba(255,255,255,.28);}
+.hdr-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.selo{background:#fff;color:#153b63;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:bold;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:24px;max-width:520px;width:94%;max-height:90vh;overflow-y:auto;}
+.modal h2{font-size:18px;color:#153b63;margin:0 0 12px;border:0;padding:0;}
+@media print{body{background:#fff;padding:0}main{box-shadow:none}.naoimp{display:none!important}.naoimpsec{display:none!important}#resultado{border:0}table,th,td{border:1px solid #000!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <img id="logoTopo" alt="" class="oculto">
+  <h1>SISTEMA DE DEFESAS E RECURSOS DE TRÂNSITO</h1>
+  <div class="hdr-acoes">
+    <span id="selo" class="selo" style="display:none"></span>
+    <button class="btn-hdr" id="btnEntrar" onclick="abrirLogin()">Entrar</button>
+    <button class="btn-hdr" id="btnSair" style="display:none" onclick="sair()">Sair</button>
+  </div>
+</header>
+<p class="small">Gerador de defesas prévias e recursos administrativos, com cadastro de veículos, multas e relatórios. Versão de teste: os dados ficam só neste navegador.</p>
+<div class="naoimp" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;"><button class="blue" onclick="abrirInstrucoes()">INSTRUÇÕES</button></div>
+<div class="panel small">Importante: o sistema auxilia na elaboração das peças. Não garante cancelamento de multas. As informações devem ser verdadeiras, e os argumentos precisam corresponder às provas e à legislação aplicável.</div>
+
+<div class="abas naoimp">
+  <button class="aba on" data-aba="defesa">Defesa / Ofício</button>
+  <button class="aba" data-aba="infracoes">Multas registradas</button>
+  <button class="aba" data-aba="insere">Insere infração</button>
+  <button class="aba" data-aba="relatorios">Relatórios</button>
+  <button class="aba" data-aba="dashboard">Dashboard</button>
+  <button class="aba" data-aba="config">Configurações</button>
+</div>
+
+<!-- DEFESA -->
+<section class="sec on" id="aba-defesa">
+  <h2>1. Órgão autuador</h2>
+  <div class="grid">
+    <div><label>Órgão autuador</label><input id="orgao" list="listaOrgaos" value="SEGBEL Belém" placeholder="Digite ou escolha. Se for novo, fica salvo"><datalist id="listaOrgaos"></datalist></div>
+    <div><label>Fase do processo</label>
+      <select id="fase">
+        <option>Defesa Prévia</option>
+        <option>Recurso à JARI - 1ª Instância</option>
+        <option>Recurso ao CETRAN - 2ª Instância</option>
+      </select></div>
+  </div>
+
+  <div class="grid">
+    <div><label>Nome do signatário (opcional)</label><input id="diretor" value="Aureliano Ferreira Lins Filho" placeholder="Ex.: Nome completo"></div>
+    <div><label>Cargo do signatário</label><input id="cargoDiretor" value="Chefe da DSG/SESMA" placeholder="Ex.: Chefe da DSG/SESMA"></div>
+    <div><label>Portaria de nomeação</label><input id="portariaDiretor" value="Portaria nº 212/2026-GAB/PMB" placeholder="Ex.: Portaria nº 212/2026-GAB/PMB"></div>
+    <div><label>Cidade e data (ex.: Belém, 11 de dezembro de 2026)</label><input id="cidadeData"></div>
+  </div>
+
+  <h2>2. Veículo</h2>
+  <div class="panel">
+    <label>Cadastro de tipo de veículo (sem placa e sem condutor)</label>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+      <input id="novoTipoVeiculo" placeholder="Ex.: Van, Veículo de passeio, Ônibus" style="flex:1">
+      <button class="green" style="margin:0" onclick="salvarSoTipo()">SALVAR TIPO</button>
+      <select id="tipoVeiculoLista" style="width:auto" onchange="$('novoTipoVeiculo').value=this.value;this.value=''"><option value="">Tipos salvos ▼</option></select>
+      <button class="red" style="margin:0" onclick="excluirTipoVeiculo()">EXCLUIR TIPO</button>
+    </div>
+  </div>
+  <div class="grid">
+    <div><label>Veículo cadastrado</label><select id="veiculosSalvos"></select></div>
+    <div style="align-self:end">
+      <button class="gray" onclick="carregarVeiculo()">CARREGAR</button>
+      <button class="red" onclick="excluirVeiculo()">EXCLUIR</button>
+    </div>
+  </div>
+  <p class="small">Para cadastrar um veículo novo, preencha os campos abaixo e clique em SALVAR VEÍCULO.</p>
+  <button class="green" onclick="salvarVeiculo()">SALVAR VEÍCULO (CADASTRAR NOVO)</button>
+  <div class="grid3">
+    <div><label>Tipo de veículo</label>
+      <input id="tipoVeiculo" list="listaTiposVeiculo" value="Veículo de passeio" placeholder="Digite ou escolha o tipo" onchange="mostrarAmbulancia()" autocomplete="off">
+      <datalist id="listaTiposVeiculo"></datalist></div>
+    <div><label>Propriedade / utilização</label>
+      <select id="propriedade">
+        <option>Oficial - próprio do órgão</option><option>Locado - empresa contratada</option>
+        <option>Cedido / disponibilizado</option><option>Particular</option>
+      </select></div>
+    <div><label>Placa</label><input id="placa" placeholder="ABC1D23"></div>
+    <div><label>Marca e modelo</label><input id="veiculo"></div>
+    <div><label>Motorista / condutor</label><input id="motorista"></div>
+    <div><label>CPF do condutor (se aplicável)</label><input id="cpf"></div>
+  </div>
+
+  <div class="panel oculto" id="painelAmbulancia">
+    <h3>Informações específicas da ambulância</h3>
+    <p class="small">Preencha somente quando corresponder ao que realmente ocorreu.</p>
+    <div class="grid">
+      <div><label>Situação da ambulância</label>
+        <select id="situacao">
+          <option>Em atendimento de urgência</option><option>Em deslocamento para buscar paciente</option>
+          <option>Transportando paciente</option><option>Em deslocamento sem ocorrência de urgência</option>
+          <option>Em serviço administrativo</option>
+        </select></div>
+      <div><label>Existia ordem de serviço ou ficha de atendimento?</label>
+        <select id="ordemServico"><option>Sim</option><option>Não</option><option>Não sei</option></select></div>
+      <div><label>Sirene acionada?</label>
+        <select id="sirene"><option>Sim</option><option>Não</option><option>Não se aplica</option></select></div>
+      <div><label>Sinalizador luminoso acionado?</label>
+        <select id="giroflex"><option>Sim</option><option>Não</option><option>Não se aplica</option></select></div>
+      <div><label>Velocidade reduzida ao se aproximar do cruzamento?</label>
+        <select id="reducao"><option>Sim</option><option>Não</option><option>Não se aplica</option></select></div>
+      <div><label>Cuidados de segurança adotados?</label>
+        <select id="seguranca"><option>Sim</option><option>Não</option><option>Não sei</option></select></div>
+    </div>
+    <label>Descrição da ocorrência e necessidade do atendimento</label>
+    <textarea id="descricaoAmb" placeholder="Número da ocorrência, destino, horário e circunstâncias (sem expor dados sensíveis desnecessários)."></textarea>
+  </div>
+
+  <h2>3. Infração</h2>
+  <div class="grid">
+    <div><label>Tipo de infração</label><select id="tipo" onchange="mostrarPerguntas();atualizarSugestaoCodigo()"></select></div>
+    <div><label>Número do auto de infração</label><input id="auto"></div>
+    <div><label>Código da infração</label><input id="codigo"></div>
+    <div><label>Data da infração</label><input id="data" type="date"></div>
+    <div><label>Horário</label><input id="hora" type="time"></div>
+    <div><label>Local da infração</label><input id="local"></div>
+    <div><label>Data em que recebeu a notificação</label><input id="dataRecebimento" type="date"></div>
+    <div><label>Prazo final para defesa</label><input id="prazo" type="date"></div>
+    <div id="btnPsie" style="display:none"><button class="gray" type="button" onclick="abrirPsie()">CONFERIR RADAR NO INMETRO (PSIE)</button><p class="small">Abre o PSIE. Escolha Medidor de Velocidade, o estado Pará e o número do instrumento que aparece na notificação.</p></div>
+    <div id="painelVelocidade" style="display:contents"><div><label>Velocidade registrada (se aplicável)</label><input id="velMedida" placeholder="Ex.: 75 km/h"></div>
+    <div><label>Velocidade considerada (se aplicável)</label><input id="velConsiderada" placeholder="Ex.: 68 km/h"></div>
+    <div><label>Limite regulamentado (se aplicável)</label><input id="velLimite" placeholder="Ex.: 60 km/h"></div></div>
+  </div>
+
+  <div class="panel">
+    <h3>4. Verificações da infração</h3>
+    <p class="small">Marque apenas o que você conferiu ou o que deseja solicitar ao órgão. Só o que estiver marcado entra no texto.</p>
+    <div id="perguntas" class="checks"></div>
+  </div>
+
+  <h2>4b. Versão do condutor</h2>
+  <p class="small">Responda conforme o condutor relatou. Só as perguntas respondidas entram no ofício.</p>
+  <div id="condutorPerguntas"></div>
+  <label>Relato livre do condutor: o que aconteceu, segundo ele?</label>
+  <textarea id="relato"></textarea>
+  <label>O condutor discorda de qual informação registrada no auto?</label>
+  <textarea id="discordancia"></textarea>
+  <label>Testemunhas, passageiros ou outros elementos que confirmam a versão</label>
+  <textarea id="testemunhas"></textarea>
+  <div class="grid">
+    <div><label>Responsável pela apresentação (se não for o condutor)</label><input id="respNome" placeholder="Nome completo"></div>
+    <div><label>Cargo ou função do responsável</label><input id="respCargo"></div>
+  </div>
+
+  <h2>5. Fatos, erro identificado e provas</h2>
+  <label>O que aconteceu?</label><textarea id="fatos"></textarea>
+  <label>Qual erro ou irregularidade você identificou?</label><textarea id="erro"></textarea>
+  <label>Provas disponíveis</label><textarea id="provas"></textarea>
+  <label>Informações complementares</label><textarea id="observacoes"></textarea>
+
+  <h2>6. Documentos a requerer do órgão autuador</h2>
+  <div class="panel checks" id="pedidos">
+    <label><input type="checkbox" value="Cópia integral do Auto de Infração e dos documentos que fundamentaram a autuação."> Cópia integral do auto e documentos da autuação</label>
+    <label><input type="checkbox" value="Registros fotográficos, vídeos ou registros eletrônicos da ocorrência, quando existentes."> Fotografias, vídeos e registros eletrônicos</label>
+    <label><input type="checkbox" value="Identificação do agente autuador ou do equipamento responsável pelo registro."> Identificação do agente ou equipamento</label>
+    <label><input type="checkbox" value="Informações sobre a regularidade metrológica e a verificação do equipamento, quando exigidas."> Verificação metrológica do radar, quando aplicável</label>
+    <label><input type="checkbox" value="Informações sobre a sinalização regulamentadora existente no local da ocorrência."> Sinalização existente no local</label>
+    <label><input type="checkbox" value="Registros disponíveis de funcionamento, manutenção ou eventual falha do semáforo na data da ocorrência."> Funcionamento e manutenção do semáforo</label>
+    <label><input type="checkbox" value="Relatório ou documentação que permita identificar as circunstâncias da autuação."> Relatório das circunstâncias da autuação</label>
+    <label><input type="checkbox" value="Comprovante de expedição da notificação da autuação e histórico de notificações."> Comprovante de expedição da notificação</label>
+    <label><input type="checkbox" value="Informações sobre as condições de visibilidade e os elementos concretos que permitiram ao agente constatar a infração."> Condições de visibilidade e elementos da constatação</label>
+    <label><input type="checkbox" value="Cópia dos documentos e registros que fundamentaram o enquadramento e a decisão administrativa."> Outros documentos do processo</label>
+    <label><input type="checkbox" value="Documentos e registros da ocorrência de emergência, quando existentes e pertinentes."> Registros da ocorrência de emergência (ambulância)</label>
+  </div>
+
+  <h2>7. Gerar, imprimir ou baixar</h2>
+  <button class="gray" onclick="salvarRascunho(false)">SALVAR RASCUNHO</button>
+  <button class="gray" onclick="restaurarRascunho(false)">CARREGAR ÚLTIMO SALVAMENTO</button>
+  <button class="gray" onclick="baixarRascunhoArquivo()">BAIXAR RASCUNHO (ARQUIVO)</button>
+  <label>Carregar rascunho de arquivo (.json)</label>
+  <input type="file" id="arqRascunho" accept=".json">
+  <p class="small">O rascunho também é salvo sozinho enquanto você preenche, neste navegador.</p>
+  <button class="gray" onclick="analisarMulta()">ANALISAR MULTA (CONFERÊNCIA ANTES DE GERAR)</button>
+  <div id="analiseMulta"></div>
+  <button class="blue" onclick="gerar()">GERAR DEFESA / OFÍCIO</button>
+  <button class="gray" onclick="copiarTexto()">COPIAR TEXTO</button>
+  <button class="green" onclick="baixarWord()">BAIXAR EM WORD (.doc)</button>
+  <button class="gray" onclick="window.print()">IMPRIMIR / PDF</button>
+  <button class="gold" onclick="baixarTXT()">BAIXAR TXT</button>
+  <button class="red" onclick="limpar()">LIMPAR</button>
+  <div id="resultado">Preencha os dados e clique em GERAR DEFESA / OFÍCIO.</div>
+  <p class="small">A minuta deve ser conferida pelo jurídico antes do protocolo. Os artigos citados são do CTB e precisam de conferência.</p>
+  <div class="naoimp">
+    <button class="green" onclick="salvarInfracaoDaDefesa()">SALVAR ESTA MULTA EM MULTAS REGISTRADAS</button>
+  </div>
+</section>
+
+<!-- INFRAÇÕES -->
+<section class="sec" id="aba-infracoes">
+  <h2>Multas registradas</h2>
+  <p class="small">Aqui ficam todas as multas salvas, com a situação de cada uma. Preencha o formulário e clique em SALVAR MULTA. Para corrigir uma multa, clique em Editar na lista.</p>
+  <div class="panel" id="alertaDuplicidade"></div>
+  <h3>Cadastrar ou editar uma multa</h3>
+  <input type="hidden" id="iEditId">
+  <div class="grid3">
+    <div><label>Número do AIT (auto)</label><input id="iAit"></div>
+    <div><label>Data da infração</label><input id="iData" type="date"></div>
+    <div><label>Hora</label><input id="iHora" type="time"></div>
+    <div><label>Tipo de infração</label><select id="iTipo"></select></div>
+    <div><label>Placa</label><input id="iPlaca" placeholder="ABC1D23"></div>
+    <div><label>Modelo do veículo</label><input id="iVeiculo"></div>
+    <div><label>Nome do condutor</label><input id="iCondutor"></div>
+    <div><label>CPF do condutor (se souber)</label><input id="iCpf"></div>
+    <div><label>Órgão autuador</label><input id="iOrgao" list="listaOrgaos" placeholder="Digite ou escolha"></div>
+    <div><label>Valor (R$)</label><input id="iValor" type="number" step="0.01"></div>
+    <div><label>Local</label><input id="iLocal"></div>
+    <div><label>Data em que recebeu a notificação</label><input id="iRecebimento" type="date"></div>
+    <div><label>Prazo final para defesa</label><input id="iPrazo" type="date"></div>
+    <div><label>Situação atual</label><select id="iStatus"></select></div>
+    <div><label>Número do protocolo da defesa ou recurso</label><input id="iProtocolo"></div>
+  </div>
+  <label>Observações</label><textarea id="iObs"></textarea>
+  <button class="green" onclick="salvarMulta()">SALVAR MULTA</button>
+  <button class="gray" onclick="limparMulta()">LIMPAR FORMULÁRIO</button>
+  <h3>Lista de multas</h3>
+  <div class="grid3">
+    <div><label>Pesquisar (AIT, placa, condutor ou CPF)</label><input id="fBusca" oninput="desenharInfracoes()"></div>
+    <div><label>Filtrar por situação</label><select id="fStatus" onchange="desenharInfracoes()"></select></div>
+    <div><label>Filtrar por tipo</label><select id="fTipo" onchange="desenharInfracoes()"></select></div>
+  </div>
+  <div class="tablewrap"><table id="tabelaInfracoes" class="lista-multas"></table></div>
+<button class="gray" onclick="verLixeira()">VER LIXEIRA (RECUPERAR APAGADAS)</button>
+<div id="lixeiraBox"></div>
+</section>
+
+<!-- INSERE INFRAÇÃO -->
+<section class="sec" id="aba-insere">
+  <h2>Insere infração</h2>
+  <p class="small">Escolha o tipo de infração. Cada tipo mostra os seus campos. Se aparecer um campo que o sistema não conhece, digite o nome e o valor abaixo: ele fica marcado como não reconhecido e é lembrado para esse tipo.</p>
+  <div class="panel">
+    <h3>Enviar PDF da multa</h3>
+    <p class="small">O sistema lê o texto do PDF e preenche os campos. Se não conseguir ler, mostra um aviso e você preenche à mão.</p>
+    <input type="file" id="insPdf" accept="application/pdf" onchange="lerPdfMulta()">
+    <progress id="insPdfBarra" max="100" value="0" style="width:100%;display:none"></progress>
+    <p id="insPdfAviso" class="small"></p>
+<h3>Importar planilha (.xlsx)</h3>
+<p class="small">Use a planilha no modelo de infrações. AIT já cadastrado com o mesmo órgão é ignorado.</p>
+<input type="file" id="insXlsx" accept=".xlsx,.xls" onchange="importarPlanilha()">
+<p id="insXlsxAviso" class="small"></p>
+<progress id="xlsxBarra" max="100" value="0" style="width:100%;display:none"></progress>
+  </div>
+  <label>Tipo de infração</label>
+  <select id="insTipo" onchange="renderInsere(true)"></select>
+  <div id="insCampos"></div>
+  <div class="panel">
+    <h3>Adicionar campo não reconhecido</h3>
+    <div class="grid">
+      <div><label>Nome do campo</label><input id="insNovoNome" placeholder="Ex.: Número do processo"></div>
+      <div><label>Valor</label><input id="insNovoValor"></div>
+    </div>
+    <button class="gray" onclick="adicionarCampoNovo()">ADICIONAR CAMPO NÃO RECONHECIDO</button>
+  </div>
+  <button class="green" onclick="salvarInsere()">SALVAR INFRAÇÃO</button>
+  <button class="gray" onclick="limparInsere()">LIMPAR</button>
+  <p class="small">A infração salva aparece na aba Multas registradas.</p>
+</section>
+
+<!-- RELATÓRIOS -->
+<section class="sec" id="aba-relatorios">
+  <h2>Relatórios</h2>
+  <div class="grid">
+    <div><label>Ano</label><select id="rAno" onchange="gerarRelatorios()"></select></div>
+    <div><label>Tipo de infração</label>
+      <div style="position:relative"><button type="button" id="rTipoBtn" class="gray" style="width:100%;text-align:left;margin:0" onclick="toggleDrop('rTipoDrop')">Todos ▼</button>
+      <div id="rTipoDrop" style="display:none;position:absolute;z-index:5;left:0;right:0;background:#fff;border:1px solid #bbc7d5;border-radius:6px;padding:8px 10px;max-height:340px;overflow:auto;box-shadow:0 3px 14px #0003"></div></div></div>
+  </div>
+  <button class="blue" onclick="gerarRelatorios()">ATUALIZAR</button>
+  <button class="green" onclick="exportarExcel()">EXPORTAR EXCEL (.XLSX)</button>
+  <button class="green" onclick="exportarCSV()">EXPORTAR CSV</button>
+  <button class="gray naoimp" onclick="window.print()">IMPRIMIR / SALVAR EM PDF</button>
+  <div id="relatorioSaida"></div>
+</section>
+
+<!-- CONFIGURAÇÕES -->
+<section class="sec" id="aba-dashboard">
+  <div class="grid"><div><label>Ano</label><select id="dAno" onchange="renderDashboard()"></select></div></div>
+  <div id="dashCards" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px">
+    <div><h3>Infrações por tipo</h3><div style="height:300px"><canvas id="chartTipo"></canvas></div></div>
+    <div><h3>Multas por mês</h3><div style="height:300px"><canvas id="chartMes"></canvas></div></div>
+    <div><h3>Situação das multas</h3><div style="height:300px"><canvas id="chartSit"></canvas></div></div>
+    <div><h3>Maiores infratores (top 5)</h3><div style="height:300px"><canvas id="chartInf"></canvas></div></div>
+  </div>
+  <h3 style="margin-top:20px">Ranking de condutores com mais multas</h3>
+  <div id="dashRanking"></div>
+</section>
+<section class="sec" id="aba-config">
+  <h2>Logomarca</h2>
+  <p class="small">Envie a imagem (PNG ou JPG). Ela aparece no topo e no cabeçalho do ofício. Fica salva apenas neste navegador, por enquanto.</p>
+  <input type="file" id="arqLogo" accept="image/*">
+  <button class="red" onclick="removerLogo()">REMOVER LOGOMARCA</button>
+
+  <h2>Órgãos autuadores</h2>
+  <div class="grid">
+    <div><label>Novo órgão</label><input id="novoOrgao"></div>
+    <div style="align-self:end"><button class="green" onclick="cadastrarOrgao()">CADASTRAR</button></div>
+  </div>
+  <table id="tabelaOrgaos"></table>
+
+  <div id="secaoTokens" style="display:none">
+    <h2>Tokens de acesso (somente administrador)</h2>
+    <p class="small">Cada token dá acesso ao sistema. Só o administrador cria e revoga tokens. Formato: SESMA-ANO-XXXX.</p>
+    <button class="green" onclick="gerarToken()">GERAR TOKEN</button>
+    <div id="tabelaTokens"></div>
+  </div>
+
+  <h2>Backup dos dados</h2>
+  <p class="small">Os dados ficam salvos somente neste navegador. Faça o backup ao final de cada dia de trabalho e guarde o arquivo em local seguro. Com ele, você recupera tudo em outro computador ou depois de uma limpeza do navegador.</p>
+  <button class="blue" onclick="exportarBackup()">EXPORTAR BACKUP COMPLETO</button>
+  <button class="gray" onclick="document.getElementById('arqBackup').click()">IMPORTAR BACKUP</button>
+  <input type="file" id="arqBackup" accept=".json" style="display:none">
+
+  <h2>Histórico de alterações</h2>
+  <p class="small">Registra cadastro, edição e exclusão de multas, com data e hora. Mostra as últimas 30 operações.</p>
+  <div id="historicoAlteracoes"></div>
+</section>
+</main>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h2>Entrar</h2>
+    <div style="display:flex;gap:6px;margin-bottom:14px;">
+      <button class="blue" id="abaAdmin" onclick="mostrarAbaLogin('admin')" style="flex:1;margin:0;">Administrador</button>
+      <button class="gray" id="abaToken" onclick="mostrarAbaLogin('token')" style="flex:1;margin:0;">Token</button>
+    </div>
+    <div id="boxAdmin">
+      <p id="loginDica"></p>
+      <input id="loginEmail" type="email" placeholder="E-mail" style="width:100%;margin-bottom:8px;">
+      <div class="pw-wrap"><input id="loginSenha" type="password" placeholder="Senha" onkeydown="if(event.key==='Enter')entrar()"><button type="button" class="pw-eye" onclick="toggleSenha('loginSenha',this)" title="Mostrar ou ocultar senha" aria-label="Mostrar ou ocultar senha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="pw-wrap" id="wrapSenha2" style="display:none"><input id="loginSenha2" type="password" placeholder="Confirme a senha" onkeydown="if(event.key==='Enter')entrar()"><button type="button" class="pw-eye" onclick="toggleSenha('loginSenha2',this)" title="Mostrar ou ocultar senha" aria-label="Mostrar ou ocultar senha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <p id="loginErro" style="color:#b83232;font-size:13px;min-height:18px;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;"><button class="green" onclick="entrar()">Entrar</button><button class="gray" onclick="fecharLogin()">Cancelar</button></div>
+    </div>
+    <div id="boxToken" style="display:none;">
+      <p>Digite o token recebido do administrador</p>
+      <input id="tokenInput" placeholder="SESMA-2026-XXXX" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')entrarToken()">
+      <p id="tokenErro" style="color:#b83232;font-size:13px;min-height:18px;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;"><button class="green" onclick="entrarToken()">Entrar</button><button class="gray" onclick="fecharLogin()">Cancelar</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="instrucoesOverlay">
+  <div class="modal">
+    <h2 id="slideTitulo"></h2>
+    <p id="slideTexto" style="font-size:15px;line-height:1.6;min-height:120px;"></p>
+    <p class="small" id="slideNum"></p>
+    <div style="display:flex;justify-content:space-between;gap:8px;">
+      <button class="gray" id="slideAnt" onclick="slideMudar(-1)">Anterior</button>
+      <button class="blue" id="slideProx" onclick="slideMudar(1)">Próximo</button>
+    </div>
+    <button class="gray" onclick="fecharInstrucoes()">Fechar</button>
+  </div>
+</div>
+
+<script>
+const KEYO="defesas_v2_orgaos", KEYV="defesas_v2_veiculos", KEYI="defesas_v2_infracoes", KEYL="defesas_v2_logo", KEYH="defesas_v2_historico";
+const ORGAOS_PADRAO=["DETRAN-PA","SEGBEL Belém","PRF","DNIT"];
+
+const TIPOS={
+ sinal:{nome:"Avanço de sinal vermelho"},
+ velocidade:{nome:"Excesso de velocidade / radar"},
+ acostamento:{nome:"Trânsito pelo acostamento"},
+ estacionamento:{nome:"Estacionamento irregular"},
+ faixa:{nome:"Faixa exclusiva"},
+ celular:{nome:"Uso de celular"},
+ cinto:{nome:"Falta de cinto de segurança"},
+ licenciamento:{nome:"Licenciamento / CRLV"},
+ ultrapassagem:{nome:"Ultrapassagem proibida"},
+ contramao:{nome:"Contramão"},
+ capacete:{nome:"Capacete"},
+ conversao:{nome:"Conversão proibida"},
+ parada:{nome:"Não parar / não dar preferência"},
+ documento:{nome:"CNH / documentação"},
+ alcool:{nome:"Álcool / recusa ao teste"},
+ equipamento:{nome:"Equipamento obrigatório"},
+ notificacao:{nome:"Notificação / prazo / procedimento"},
+ outro:{nome:"Outra infração"}
+};
+
+const questoes={
+ sinal:["Verificar se o semáforo estava em funcionamento regular na data e horário da autuação.","Solicitar registros disponíveis de manutenção ou falha do semáforo.","Solicitar imagens ou registros eletrônicos que comprovem a passagem do veículo.","Conferir a identificação correta do cruzamento e da faixa de circulação."],
+ velocidade:["Solicitar identificação do equipamento medidor e seus dados técnicos.","Verificar a existência de verificação metrológica válida, quando exigida.","Conferir velocidade medida, velocidade considerada e limite regulamentado.","Verificar sinalização de velocidade no trecho.","Conferir os registros fotográficos e a identificação do veículo."],
+ acostamento:["Verificar sinalização e condições da via no trecho indicado.","Analisar a descrição da conduta e eventual circunstância excepcional comprovada.","Solicitar registros que demonstrem a posição e a circulação do veículo."],
+ estacionamento:["Verificar sinalização vertical e horizontal no local.","Conferir endereço, posição e identificação do trecho.","Verificar se existia sinalização temporária ou autorização aplicável."],
+ faixa:["Verificar sinalização da faixa e eventual restrição de horário.","Conferir local, sentido de circulação e identificação do veículo.","Solicitar imagens ou registros disponíveis."],
+ celular:["Conferir a descrição da conduta e o enquadramento utilizado.","Verificar a identificação do condutor e do veículo.","Analisar eventual prova de erro na constatação."],
+ cinto:["Conferir a descrição da conduta e as condições de observação.","Verificar a identificação do veículo e do ocupante, quando aplicável.","Analisar eventuais provas de erro na autuação."],
+ licenciamento:["Conferir a situação do licenciamento na data da infração.","Solicitar histórico cadastral oficial, se necessário.","Verificar dados de placa, marca, modelo e identificação veicular."],
+ ultrapassagem:["Verificar sinalização horizontal e vertical do trecho.","Conferir local, sentido e descrição da manobra.","Solicitar registros que fundamentaram a autuação."],
+ contramao:["Verificar sentido regulamentado e sinalização no trecho.","Conferir local e sentido de circulação descritos no auto."],
+ capacete:["Conferir a descrição da conduta e a identificação do veículo.","Verificar os dados e circunstâncias registrados pelo agente."],
+ conversao:["Verificar sinalização e regulamentação da conversão no local.","Conferir a descrição da manobra e a identificação do cruzamento."],
+ parada:["Verificar sinalização de parada obrigatória ou preferência.","Conferir a descrição da conduta e as condições do local."],
+ documento:["Conferir os dados cadastrais e a situação documental na data da ocorrência.","Verificar a identificação do condutor e do veículo."],
+ alcool:["Solicitar cópia dos documentos do procedimento e registros pertinentes.","Conferir o enquadramento, a descrição da conduta e os procedimentos adotados.","Verificar dados do equipamento, quando aplicável."],
+ equipamento:["Conferir qual equipamento obrigatório foi apontado e a descrição da irregularidade.","Verificar o enquadramento e os elementos que fundamentaram a autuação."],
+ notificacao:["Conferir datas de expedição, notificações e prazos aplicáveis.","Verificar endereço, destinatário e dados do auto.","Conferir competência do órgão e requisitos formais do procedimento."],
+ outro:["Conferir os requisitos do auto de infração e o enquadramento legal.","Analisar a descrição da conduta e os elementos de comprovação."]
+};
+
+// ---------- utilidades
+function lista(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return []}}
+function gravar(k,v){try{localStorage.setItem(k,JSON.stringify(v));if(k===KEYI) sincronizarMultas(v);return true}catch(e){alert("Não foi possível salvar: o armazenamento deste navegador está cheio. Faça o backup e libere espaço antes de continuar.");return false}}
+function $(id){return document.getElementById(id)}
+function v(id){return $(id).value.trim()}
+function escapar(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function dataBr(d){return d?d.split("-").reverse().join("/"):""}
+
+// ---------- preenchimentos iniciais
+function preencherSelects(){
+ const opTipos=Object.keys(TIPOS).map(k=>`<option value="${k}">${TIPOS[k].nome}</option>`).join("");
+ $("tipo").innerHTML=opTipos; $("iTipo").innerHTML=opTipos;
+ $("fTipo").innerHTML=`<option value="">Todos</option>`+opTipos;
+ $("fStatus").innerHTML=`<option value="">Todas</option>`+STATUS.map(s=>`<option>${s}</option>`).join("");
+ $("iStatus").innerHTML=STATUS.map(s=>`<option>${s}</option>`).join("");
+ preencherTiposRel();
+  let orgs=lista(KEYO); if(!orgs.length){orgs=ORGAOS_PADRAO; gravar(KEYO,orgs);}
+ const opOrg=orgs.map(o=>`<option>${escapar(o)}</option>`).join("");
+ $("listaOrgaos").innerHTML=opOrg;
+ $("tabelaOrgaos").innerHTML="<tr><th>Órgão</th><th></th></tr>"+orgs.map((o,i)=>`<tr><td>${escapar(o)}</td><td><button class="red" onclick="excluirOrgao(${i})">Excluir</button></td></tr>`).join("");
+ const anos=[...new Set(lista(KEYI).map(x=>x.data.slice(0,4)).concat([String(new Date().getFullYear())]))].sort().reverse();
+ $("rAno").innerHTML=anos.map(a=>`<option>${a}</option>`).join("");
+ carregarListaVeiculos();
+}
+function coletarRascunho(){
+ const d={};
+ document.querySelectorAll("main input, main select, main textarea").forEach(e=>{
+  if(!e.id||e.type==="file"||e.id.startsWith("i")) return;
+  d[e.id]=e.type==="checkbox"?e.checked:e.value;
+ });
+ document.querySelectorAll("#pedidos input").forEach((e,i)=>d["ped"+i]=e.checked);
+ return d;
+}
+function salvarRascunho(silencioso){
+ const agora=new Date().toLocaleString("pt-BR");
+ try{localStorage.setItem("defesas_v2_rascunho",JSON.stringify({salvoEm:agora,dados:coletarRascunho()}))}catch(e){if(!silencioso)alert("Não foi possível salvar o rascunho: o armazenamento do navegador está cheio.");return}
+ if(!silencioso) alert("Rascunho salvo em "+agora+".");
+}
+function restaurarRascunho(silencioso){
+ let r=null;
+ try{r=JSON.parse(localStorage.getItem("defesas_v2_rascunho")||"null")}catch(e){}
+ if(!r||!r.dados){if(!silencioso) alert("Não há rascunho salvo.");return;}
+ const d=r.dados;
+ if(d.tipo&&document.getElementById("tipo")) document.getElementById("tipo").value=d.tipo;
+ mostrarPerguntas();
+ Object.keys(d).forEach(k=>{
+  if(k.startsWith("ped")||k==="tipo") return;
+  const e=document.getElementById(k);
+  if(!e) return;
+  if(e.type==="checkbox") e.checked=d[k]; else e.value=d[k];
+ });
+ document.querySelectorAll("#pedidos input").forEach((e,i)=>{if(d["ped"+i]!==undefined) e.checked=d["ped"+i]});
+ mostrarAmbulancia();
+ if(!silencioso) alert("Rascunho carregado (salvo em "+r.salvoEm+").");
+}
+function baixarRascunhoArquivo(){
+ const dados={salvoEm:new Date().toLocaleString("pt-BR"),dados:coletarRascunho()};
+ const b=new Blob([JSON.stringify(dados)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="rascunho_defesa.json";a.click();URL.revokeObjectURL(a.href);
+}
+function carregarRascunhoArquivo(ev){
+ const f=ev.target.files[0]; if(!f) return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{const j=JSON.parse(r.result);if(!j.dados) throw new Error();localStorage.setItem("defesas_v2_rascunho",JSON.stringify(j));restaurarRascunho(false);}
+  catch(e){alert("Arquivo de rascunho inválido.")}
+ };
+ r.readAsText(f);
+}
+function ligarRascunhoAutomatico(){
+ const main=document.querySelector("main");
+ let t=null;
+ const agendar=()=>{clearTimeout(t);t=setTimeout(()=>salvarRascunho(true),600)};
+ main.addEventListener("input",agendar);
+ main.addEventListener("change",agendar);
+}
+const Q={
+ cinto:[["quemSemCinto","Quem foi apontado como não utilizando o cinto?","opcoes:Condutor|Passageiro"],["cintoUsava","O condutor afirma que estava utilizando o cinto de segurança?","simnao"],["pelicula","O veículo possui película nos vidros?","simnao"],["peliculaLocal","Em quais vidros existe película?","texto"],["vidros","Os vidros estavam fechados no momento da autuação?","simnao"],["visibilidade","Segundo o condutor, a película dificultava a visualização do interior do veículo?","simnao"],["agenteExplicou","O agente explicou como constatou a ausência do cinto?","simnao"],["foto","Existe fotografia ou vídeo da suposta infração?","simnao"],["posicao","O veículo estava em movimento ou parado?","opcoes:Em movimento|Parado no trânsito|Parado em fiscalização|Não sabe informar"]],
+ vermelho:[["semaforo","O condutor afirma que o semáforo estava vermelho quando passou?","simnao"],["amarelo","Segundo o condutor, a passagem ocorreu durante a mudança do amarelo para o vermelho?","simnao"],["seguranca","Havia risco de colisão ou necessidade de evitar situação perigosa?","simnao"],["falha","O condutor percebeu falha ou funcionamento irregular do semáforo?","simnao"],["foto","A notificação veio acompanhada de fotografia?","simnao"],["visibilidade","A sinalização semafórica estava visível?","simnao"],["ambulancia","Era ambulância em atendimento de emergência?","simnao"],["sinais","Se era ambulância, sirene e luzes intermitentes estavam acionadas?","opcoes:Ambas acionadas|Somente sirene|Somente luzes|Nenhuma|Não se aplica"],["reducao","Se era ambulância, houve redução de velocidade e cuidado ao aproximar-se do cruzamento?","simnao"]],
+ velocidade:[["velocidadeCondutor","Qual velocidade o condutor acredita que desenvolvia?","texto"],["limite","Qual era o limite de velocidade indicado na via?","texto"],["radarVisivel","O equipamento estava visível ou sinalizado?","simnao"],["placaLimite","Havia placa indicando o limite de velocidade?","simnao"],["foto","A notificação apresenta imagem do veículo?","simnao"],["ambulancia","Era ambulância em atendimento de emergência?","simnao"],["sinais","Se era ambulância, sirene e luzes intermitentes estavam acionadas?","opcoes:Ambas acionadas|Somente sirene|Somente luzes|Nenhuma|Não se aplica"],["emergencia","Havia atendimento ou deslocamento de emergência comprovável?","simnao"]],
+ celular:[["usava","O condutor afirma que estava utilizando/manuseando o celular?","simnao"],["celularSuporte","O aparelho estava fixado em suporte?","simnao"],["ligacao","O condutor estava apenas utilizando sistema viva-voz ou bluetooth?","simnao"],["agente","O condutor sabe informar como o agente visualizou a suposta conduta?","texto"],["foto","Existe fotografia ou vídeo?","simnao"]],
+ estacionamento:[["placa","Havia placa proibindo estacionar ou parar no local?","simnao"],["pintura","Havia sinalização horizontal (pintura no meio-fio ou no solo)?","simnao"],["visivel","A sinalização estava visível e em boas condições?","simnao"],["motivo","Qual foi o motivo da parada ou estacionamento?","texto"],["emergencia","Houve emergência, pane ou necessidade de segurança?","simnao"],["tempo","Por quanto tempo o veículo permaneceu no local?","texto"]],
+ faixa:[["sinalizacao","A faixa exclusiva estava sinalizada?","simnao"],["horario","Havia indicação de horário de funcionamento da restrição?","simnao"],["horarioUso","Qual era o horário da passagem?","texto"],["motivo","Por qual motivo o veículo utilizou a faixa?","texto"],["ambulancia","Era ambulância em atendimento de emergência?","simnao"]],
+ acostamento:[["motivo","Qual foi o motivo de utilização do acostamento?","texto"],["pane","O veículo apresentou pane ou problema mecânico?","simnao"],["emergencia","Havia situação de emergência ou risco à segurança?","simnao"],["tempo","Por quanto tempo utilizou o acostamento?","texto"]],
+ documentacao:[["documento","Qual documento ou situação foi apontado como irregular?","texto"],["regular","O veículo estava regular na data da autuação?","simnao"],["comprovante","Existe comprovante de regularização ou pagamento?","simnao"],["dataRegular","Em que data ocorreu a regularização?","texto"],["abordagem","Houve abordagem do veículo?","simnao"]],
+ ultrapassagem:[["local","Onde ocorreu a ultrapassagem?","texto"],["sinalizacao","Havia faixa contínua ou placa proibitiva?","simnao"],["visibilidade","A sinalização estava visível?","simnao"],["risco","O condutor realizou manobra para evitar acidente?","simnao"],["foto","Existe foto ou vídeo da manobra?","simnao"]],
+ preferencia:[["sinalizacao","Havia placa de parada obrigatória ou dê a preferência?","simnao"],["visibilidade","A sinalização estava visível?","simnao"],["trafego","Como estava o fluxo de veículos?","texto"],["parou","O condutor afirma que parou ou reduziu a velocidade?","simnao"],["risco","Havia risco imediato ou necessidade de evitar acidente?","simnao"]],
+ conversao:[["placa","Havia placa proibindo a conversão?","simnao"],["pintura","Havia sinalização horizontal proibindo a manobra?","simnao"],["visibilidade","A sinalização estava visível?","simnao"],["motivo","Qual foi o motivo da conversão?","texto"],["orientacao","Havia agente orientando o trânsito?","simnao"]],
+ capacete:[["usava","O condutor afirma que utilizava capacete?","simnao"],["afivelado","O capacete estava devidamente afivelado?","simnao"],["passageiro","Havia passageiro na motocicleta?","simnao"],["passageiroUsava","O passageiro utilizava capacete?","simnao"],["abordagem","Houve abordagem?","simnao"]],
+ alcool:[["teste","Foi oferecido teste de etilômetro?","simnao"],["resultado","Qual foi o resultado ou situação informada?","texto"],["recusa","O condutor recusou o teste?","simnao"],["sinais","Foram descritos sinais de alteração da capacidade psicomotora?","simnao"],["termo","Foi apresentado termo de constatação ou outro registro?","simnao"],["testemunha","Existem testemunhas ou documentos sobre a abordagem?","texto"]],
+ equipamento:[["equipamento","Qual equipamento ou condição foi apontado como irregular?","texto"],["condicao","Qual era a condição real do equipamento na data?","texto"],["foto","Existe fotografia ou registro da fiscalização?","simnao"],["regularizacao","A situação foi corrigida?","simnao"],["dataRegular","Quando foi corrigida?","texto"]],
+ notificacao:[["recebimento","A notificação foi recebida?","simnao"],["dataRecebimento","Em que data foi recebida?","texto"],["dados","Há divergência na placa, marca, modelo, local, data ou horário?","texto"],["ait","O auto contém identificação do agente ou equipamento, quando aplicável?","simnao"],["expedicao","Existe informação sobre a data de expedição da notificação?","simnao"]],
+ outra:[["descricao","Descreva a infração apontada e o que aconteceu.","texto"],["discordancia","O que o condutor contesta na autuação?","texto"],["provas","Quais provas ou documentos podem confirmar a versão?","texto"]]
+};
+Q.outra=Q.outra;
+const PERG={sinal:Q.vermelho,velocidade:Q.velocidade,cinto:Q.cinto,celular:Q.celular,estacionamento:Q.estacionamento,faixa:Q.faixa,acostamento:Q.acostamento,licenciamento:Q.documentacao,documento:Q.documentacao,ultrapassagem:Q.ultrapassagem,contramao:Q.outra,parada:Q.preferencia,conversao:Q.conversao,capacete:Q.capacete,alcool:Q.alcool,equipamento:Q.equipamento,notificacao:Q.notificacao,outro:Q.outra};
+const ENQ={
+ cinto:{artigo:"Art. 167 do CTB.",descricao:"Deixar o condutor ou passageiro de usar o cinto de segurança."},
+ sinal:{artigo:"Art. 208 do CTB.",descricao:"Avançar o sinal vermelho do semáforo ou o de parada obrigatória.",codigo:"605-01"},
+ velocidade:{artigo:"Art. 218 do CTB.",descricao:"Transitar em velocidade superior à máxima permitida para o local."},
+ acostamento:{artigo:"Art. 193 do CTB.",descricao:"Transitar em locais não permitidos, como calçadas, ciclovias, acostamentos e outros previstos no dispositivo.",codigo:"581-92"},
+ estacionamento:{artigo:"Art. 181 do CTB, conforme a modalidade de estacionamento descrita no auto.",descricao:"Estacionar em desacordo com as condições regulamentadas."},
+ faixa:{artigo:"Art. 184 do CTB, conforme a faixa e a condição de circulação descritas no auto.",descricao:"Transitar em faixa ou via regulamentada para categoria específica."},
+ celular:{artigo:"Art. 252, inciso VI, do CTB.",descricao:"Dirigir utilizando telefone celular."},
+ licenciamento:{artigo:"Art. 230 do CTB, conforme a irregularidade apontada no auto.",descricao:"Conduzir veículo em desacordo com as exigências de licenciamento."},
+ ultrapassagem:{artigo:"Arts. 199 a 203 do CTB, conforme a manobra descrita.",descricao:"Ultrapassagem em desacordo com as regras de circulação."},
+ contramao:{artigo:"Art. 186 do CTB.",descricao:"Transitar em sentido contrário ao regulamentado."},
+ capacete:{artigo:"Art. 244, inciso I, do CTB.",descricao:"Conduzir motocicleta sem capacete ou com capacete em desacordo com a lei."},
+ conversao:{artigo:"Art. 207 do CTB.",descricao:"Executar conversão em local proibido pela sinalização.",codigo:"604-12"},
+ parada:{artigo:"Art. 214 do CTB, conforme a situação de preferência descrita no auto.",descricao:"Deixar de dar preferência de passagem nas hipóteses previstas em lei."},
+ documento:{artigo:"Art. 162 do CTB, conforme a situação documental descrita no auto.",descricao:"Conduzir veículo sem a documentação ou habilitação exigida."},
+ alcool:{artigo:"Arts. 165 e 165-A do CTB, conforme a conduta imputada.",descricao:"Dirigir sob influência de álcool ou recusar os procedimentos legais."},
+ equipamento:{artigo:"Art. 230 do CTB, conforme o equipamento ou condição irregular descrita no auto.",descricao:"Conduzir veículo com equipamento obrigatório em desacordo com a lei."},
+ notificacao:{artigo:"Arts. 280 e 281 do CTB.",descricao:"Requisitos de consistência do auto e regularidade do procedimento."},
+ outro:{artigo:"",descricao:""}
+};
+function codigoSugerido(){
+ const t=v("tipo");
+ if(t==="cinto"){const p=resp("quemSemCinto");return p==="Passageiro"?"518-52":p==="Condutor"?"518-51":"";}
+ return (ENQ[t]&&ENQ[t].codigo)||"";
+}
+function atualizarSugestaoCodigo(){
+ const c=codigoSugerido();
+ $("codigo").placeholder=c?"Sugestão: "+c+" (conferir no auto)":"Conferir o código no auto de infração";
+}
+function blocoTipificacao(){
+ const t=v("tipo"); const e=ENQ[t]; if(!e||!e.artigo) return "";
+ const cod=codigoSugerido(); const inf=v("codigo");
+ let s="III-A – DA TIPIFICAÇÃO LEGAL\nA infração apontada está relacionada ao "+e.artigo+"\n";
+ if(e.descricao) s+="Descrição legal de referência: "+e.descricao+"\n";
+ s+="Código informado no auto: "+(inf||"não informado")+"\n";
+ if(cod&&inf&&inf!==cod) s+="ATENÇÃO: o código informado diverge do código de referência ("+cod+"). Conferir o auto original antes do protocolo.\n";
+ if(cod&&!inf) s+="Código de referência para esta hipótese: "+cod+". Conferir no auto original antes do protocolo.\n";
+ return s+"\n";
+}
+function pedidosExtras(n){
+ const t=v("tipo"); const ex=[];
+ if(t==="cinto") ex.push("A análise da forma pela qual o agente constatou a suposta ausência de utilização do cinto de segurança, considerando as condições de visibilidade relatadas e a pessoa indicada no auto.");
+ if(t==="sinal") ex.push("A verificação da sinalização semafórica, de sua visibilidade e dos registros de funcionamento e manutenção do equipamento, caso existentes.");
+ if(t==="velocidade") ex.push("A conferência dos dados da medição, da velocidade considerada, do limite regulamentado e da regularidade do equipamento, inclusive a verificação metrológica quando exigível.");
+ if(t==="notificacao") ex.push("A conferência da regularidade da expedição das notificações e dos prazos legais aplicáveis.");
+ ex.push("O fornecimento de decisão fundamentada e a comunicação ao requerente.");
+ return ex.map((x,i)=>(n+i)+". "+x+"\n").join("")+"\n";
+}
+function perguntasDoTipo(){return PERG[v("tipo")]||Q.outra}
+function campoQ(id,tp){
+ if(tp==="simnao") return `<select id="q_${id}"><option value="">Não informado</option><option>Sim</option><option>Não</option><option>Não sabe informar</option></select>`;
+ if(tp.startsWith("opcoes:")) return `<select id="q_${id}"><option value="">Não informado</option>${tp.slice(7).split("|").map(x=>`<option>${x}</option>`).join("")}</select>`;
+ return `<input id="q_${id}" placeholder="Resposta do condutor">`;
+}
+function resp(id){const e=$("q_"+id);return e?e.value.trim():""}
+function mostrarCondutor(){
+ $("condutorPerguntas").innerHTML=perguntasDoTipo().map(([id,t,tp])=>`<div class="pergunta"><label>${escapar(t)}</label>${campoQ(id,tp)}</div>`).join("");
+}
+function condutorTexto(){
+ const linhas=perguntasDoTipo().map(([id,t])=>{const r=resp(id);return r?`- ${t} ${r}`:null}).filter(Boolean);
+ let s="Relato do condutor:\n"+(v("relato")||"O condutor não apresentou relato adicional.")+"\n\n";
+ if(linhas.length) s+="Questionário específico da infração:\n"+linhas.join("\n")+"\n\n";
+ if(v("tipo")==="cinto"&&resp("pelicula")==="Sim") s+="O condutor informa que o veículo possui película nos vidros"+(resp("peliculaLocal")?" ("+resp("peliculaLocal")+")":"")+", circunstância que, segundo seu relato, poderia dificultar a visualização do interior do automóvel pelo agente. Requer-se que o órgão esclareça quais elementos concretos permitiram a constatação da ausência do cinto.\n\n";
+ if(resp("foto")==="Não") s+="O condutor informa que não foi apresentada fotografia ou vídeo da suposta infração. Requer-se a análise dos elementos efetivamente utilizados para constatar a infração.\n\n";
+ if(v("discordancia")) s+="Pontos expressamente contestados pelo condutor:\n"+v("discordancia")+"\n\n";
+ if(v("testemunhas")) s+="Testemunhas ou elementos que confirmam a versão:\n"+v("testemunhas")+"\n\n";
+ return s;
+}
+function analiseDepoimento(){
+ const t=v("tipo"), e=ENQ[t], art=e&&e.artigo?e.artigo:"";
+ const itens=perguntasDoTipo().map(([id,q])=>({q,r:resp(id)})).filter(x=>x.r);
+ const contesta=v("discordancia");
+ if(!itens.length&&!contesta) return "";
+ let s="ANÁLISE DO DEPOIMENTO DO CONDUTOR\n";
+ if(contesta) s+="O condutor contesta expressamente: "+contesta+"\n";
+ itens.forEach(x=>{ s+="- "+x.q+" Resposta do condutor: "+x.r+"\n"; });
+ s+="Diante do depoimento acima, requer-se a verificação de como a infração foi constatada e se os elementos do auto sustentam a tipificação"+(art?", nos termos do "+art.replace(/\.$/,""):"")+".\n\n";
+ return s;
+}
+const CONDUTOR={
+ cinto:["O condutor estava utilizando o cinto de segurança?","O veículo possui película nos vidros? Em quais vidros?","Os vidros estavam fechados no momento da autuação?","O agente informou como constatou a ausência do cinto?"],
+ sinal:["O semáforo estava funcionando normalmente?","Havia sinalização visível para o condutor?","Houve situação de emergência ou obstrução que justifique a passagem?","O agente informou como registrou a passagem?"],
+ velocidade:["Qual era a velocidade indicada pelo condutor?","Havia sinalização de velocidade visível no trecho?","O condutor tem conhecimento de verificação do equipamento?"],
+ estacionamento:["A sinalização do local estava visível?","O veículo estava na posição descrita no auto?"],
+ celular:["O condutor estava manuseando o aparelho?","Como o agente informou ter constatado a conduta?"],
+ faixa:["A sinalização da faixa estava visível?","Qual era o horário e a finalidade do deslocamento?"],
+ outro:["O condutor deseja informar algum fato relevante sobre a ocorrência?"]
+};
+function perguntasCondutor(){return CONDUTOR[v("tipo")]||CONDUTOR.outro}
+function mostrarCondutorOld(){
+ $("condutorPerguntas").innerHTML=perguntasCondutor().map((q,i)=>`<label>${escapar(q)}</label><textarea id="c${i}"></textarea>`).join("");
+}
+function condutorTextoOld(){
+ const r=perguntasCondutor().map((q,i)=>({q,a:(document.getElementById("c"+i)||{value:""}).value.trim()})).filter(x=>x.a);
+ if(!r.length) return "";
+ return "Versão apresentada pelo condutor:\n"+r.map(x=>"- "+x.q+" "+x.a).join("\n")+"\n\n";
+}
+function abrirPsie(){ window.open("https://psie.inmetro.gov.br/Instrumento","_blank","noopener"); }
+function mostrarVelocidade(){
+ $("painelVelocidade").style.display=v("tipo")==="velocidade"?"contents":"none";
+ $("btnPsie").style.display=v("tipo")==="velocidade"?"block":"none";
+}
+function ambulanciaAplica(){return v("tipoVeiculo")==="Ambulância"&&["sinal","velocidade","faixa"].includes(v("tipo"))}
+function mostrarPerguntas(){ mostrarCondutor(); mostrarVelocidade(); mostrarAmbulancia();
+ const arr=questoes[v("tipo")]||questoes.outro;
+ $("perguntas").innerHTML=arr.map((x,i)=>`<label><input type="checkbox" id="q${i}" value="${escapar(x)}"> ${escapar(x)}</label>`).join("");
+}
+function mostrarAmbulancia(){
+ $("painelAmbulancia").classList.toggle("oculto",!ambulanciaAplica());
+}
+
+// ---------- logomarca
+function carregarLogo(){
+ const l=localStorage.getItem(KEYL);
+ $("logoTopo").src=l||""; $("logoTopo").classList.toggle("oculto",!l);
+}
+$("arqLogo").addEventListener("change",e=>{
+ const f=e.target.files[0]; if(!f) return;
+ const r=new FileReader();
+ r.onload=()=>{localStorage.setItem(KEYL,r.result);carregarLogo();alert("Logomarca salva.")};
+ r.readAsDataURL(f);
+});
+function removerLogo(){localStorage.removeItem(KEYL);carregarLogo();}
+
+// ---------- abas
+document.querySelectorAll(".aba").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".aba").forEach(x=>x.classList.remove("on"));
+ document.querySelectorAll(".sec").forEach(x=>x.classList.remove("on"));
+ b.classList.add("on"); $("aba-"+b.dataset.aba).classList.add("on");
+ if(b.dataset.aba==="infracoes") desenharInfracoes();
+ if(b.dataset.aba==="insere") renderInsere(false);
+ if(b.dataset.aba==="relatorios") gerarRelatorios();
+ if(b.dataset.aba==="dashboard") renderDashboard();
+}));
+
+// ---------- órgãos
+function cadastrarOrgao(){
+ if(!exigeLogin()) return;
+ const n=$("novoOrgao").value.trim(); if(!n) return alert("Digite o nome do órgão.");
+ const a=lista(KEYO); if(a.some(x=>x.toLowerCase()===n.toLowerCase())) return alert("Órgão já cadastrado.");
+ a.push(n); gravar(KEYO,a); $("novoOrgao").value=""; preencherSelects();
+}
+function excluirOrgao(i){
+ if(!exigeLogin()) return;
+ const a=lista(KEYO); a.splice(i,1); gravar(KEYO,a); preencherSelects();
+}
+function registrarOrgao(n){
+ n=(n||"").trim(); if(!n) return;
+ const a=lista(KEYO);
+ if(!a.some(x=>x.toLowerCase()===n.toLowerCase())){a.push(n); gravar(KEYO,a); preencherSelects();}
+}
+
+// ---------- veículos
+function salvarVeiculo(){
+ if(!exigeLogin()) return;
+ const d={tipoVeiculo:v("tipoVeiculo"),propriedade:v("propriedade"),placa:v("placa").toUpperCase(),veiculo:v("veiculo"),motorista:v("motorista"),cpf:v("cpf")};
+ if(!d.placa) return alert("Informe a placa.");
+ let a=lista(KEYV).filter(x=>x.placa!==d.placa); a.push(d); gravar(KEYV,a);
+ registrarTipoVeiculo(d.tipoVeiculo);
+ carregarListaVeiculos(); alert("Veículo salvo neste navegador.");
+}
+const TIPOS_VEICULO_PADRAO=["Ambulância","Veículo de passeio","Van","Ônibus","Utilitário / Caminhonete","Motocicleta","Motocicleta / Motolância","Veículo de carga"];
+function cadastrarTipoVeiculo(){
+ const t=v("tipoVeiculo");
+ if(!t) return alert("Digite o tipo de veículo que deseja cadastrar.");
+ const jaExiste=[...TIPOS_VEICULO_PADRAO,...lista(KEYTV)].some(x=>x.toLowerCase()===t.toLowerCase());
+ if(jaExiste) return alert("Este tipo já está na lista.");
+ registrarTipoVeiculo(t);
+ alert("Tipo \""+t+"\" cadastrado. Ele já aparece no botão ▼.");
+}
+function salvarSoTipo(){
+ const t=v("novoTipoVeiculo");
+ if(!t) return alert("Digite o tipo de veículo que deseja salvar.");
+ if([...TIPOS_VEICULO_PADRAO,...lista(KEYTV)].some(x=>x.toLowerCase()===t.toLowerCase())) return alert("Este tipo já está salvo na lista.");
+ registrarTipoVeiculo(t);
+ alert("Tipo \""+t+"\" salvo. Ele aparece no botão ▼.");
+}
+function excluirTipoVeiculo(){
+ const t=v("novoTipoVeiculo");
+ if(!t) return alert("Digite ou escolha o tipo que deseja excluir.");
+ if(TIPOS_VEICULO_PADRAO.some(x=>x.toLowerCase()===t.toLowerCase())) return alert("Este é um tipo padrão do sistema e não pode ser excluído. Só são excluídos os tipos que você cadastrou.");
+ const a=lista(KEYTV).filter(x=>x.toLowerCase()!==t.toLowerCase());
+ if(a.length===lista(KEYTV).length) return alert("Tipo não encontrado na lista de tipos cadastrados.");
+ if(!confirm("Excluir o tipo \""+t+"\" da lista?")) return;
+ gravar(KEYTV,a); preencherTiposVeiculo();
+}
+const KEYTV="defesas_v2_tiposveiculo";
+function registrarTipoVeiculo(t){
+ t=(t||"").trim(); if(!t) return;
+ const base=[...TIPOS_VEICULO_PADRAO,...lista(KEYTV)];
+ if(!base.some(x=>x.toLowerCase()===t.toLowerCase())){ const a=lista(KEYTV); a.push(t); gravar(KEYTV,a); }
+ preencherTiposVeiculo();
+}
+function preencherTiposVeiculo(){
+ const todos=[...TIPOS_VEICULO_PADRAO,...lista(KEYTV)];
+ $("listaTiposVeiculo").innerHTML=todos.map(t=>`<option value="${escapar(t)}">`).join("");
+ $("tipoVeiculoLista").innerHTML=`<option value="">▼</option>`+todos.map(t=>`<option>${escapar(t)}</option>`).join("");
+}
+function carregarListaVeiculos(){
+ preencherTiposVeiculo();
+ const vs=lista(KEYV);
+ $("veiculosSalvos").innerHTML=vs.length?vs.map((x,i)=>`<option value="${i}">${escapar(x.placa)} - ${escapar(x.tipoVeiculo)} - ${escapar(x.motorista||"")}</option>`).join(""):`<option value="">Nenhum veículo cadastrado</option>`;
+}
+function carregarVeiculo(){
+ const x=lista(KEYV)[Number($("veiculosSalvos").value)]; if(!x) return alert("Selecione um veículo.");
+ ["tipoVeiculo","propriedade","placa","veiculo","motorista","cpf"].forEach(k=>$(k).value=x[k]||"");
+ mostrarAmbulancia();
+}
+function excluirVeiculo(){
+ if(!exigeLogin()) return;
+ const i=Number($("veiculosSalvos").value); const a=lista(KEYV); if(!a[i]) return alert("Selecione um veículo na lista para excluir.");
+ if(!confirm("Excluir veículo?")) return; a.splice(i,1); gravar(KEYV,a); carregarListaVeiculos();
+}
+
+// ---------- texto da peça
+function gerarTexto(){
+ const tipoNome=TIPOS[v("tipo")]?TIPOS[v("tipo")].nome:"";
+ const amb=ambulanciaAplica();
+ const sel=[...document.querySelectorAll("#perguntas input:checked")].map(x=>x.value);
+ const ped=[...document.querySelectorAll("#pedidos input:checked")].map(x=>x.value);
+ const fase=v("fase");
+ let t=`AO(À) ${v("orgao")}\n\n${fase.toUpperCase()}\n\nASSUNTO: ${fase} referente ao Auto de Infração ${v("auto")||"[número]"}\n\n`;
+ t+=`I – IDENTIFICAÇÃO DO VEÍCULO E DO CONDUTOR\n`;
+ t+=`Condutor: ${v("motorista")||"[nome]"}\n`;
+ if(v("cpf")) t+=`CPF: ${v("cpf")}\n`;
+ t+=`Placa: ${v("placa")||"[placa]"}\nVeículo: ${v("veiculo")||"[marca/modelo]"}\nClassificação: ${v("tipoVeiculo")}\nPropriedade: ${v("propriedade")}\n\n`;
+ t+=`II – IDENTIFICAÇÃO DA AUTUAÇÃO\nAuto: ${v("auto")||"[número]"}\nCódigo: ${v("codigo")||"[código]"}\nInfração: ${tipoNome}\nData: ${dataBr(v("data"))||"[data]"}\nHorário: ${v("hora")||"[horário]"}\nLocal: ${v("local")||"[local]"}\n\n`;
+ t+=`III – DOS FATOS\n${condutorTexto()}${v("fatos")||"O requerente apresenta defesa em relação à autuação identificada, solicitando a análise dos fatos e documentos pertinentes."}\n\n`;
+ t+=blocoTipificacao();
+ t+=analiseDepoimento();
+ if(amb){
+  t+=`IV – DA CONDIÇÃO DE VEÍCULO DE EMERGÊNCIA\nO veículo está cadastrado como ambulância. A aplicação das prerrogativas legais depende da comprovação das circunstâncias concretas e dos requisitos previstos no Código de Trânsito Brasileiro.\n`;
+  t+=`Situação informada: ${v("situacao")}\nSirene: ${v("sirene")}\nSinalizador luminoso: ${v("giroflex")}\nOrdem de serviço/ficha: ${v("ordemServico")}\nRedução de velocidade no cruzamento: ${v("reducao")}\nCuidados de segurança: ${v("seguranca")}\n`;
+  t+=`Descrição: ${v("descricaoAmb")||"[descrever a ocorrência]"}\n\nQuando comprovado o efetivo serviço de urgência e observadas as condições legais, requer-se a análise das prerrogativas previstas no art. 29, inciso VII, do CTB, com a observância das cautelas aplicáveis nos cruzamentos.\n\n`;
+  const sit=v("situacao");
+  if(sit==="Transportando paciente"||sit==="Em atendimento de urgência"){
+   const acion=(v("sirene")||"").startsWith("Sim")&&(v("giroflex")||"").startsWith("Sim");
+   t+=`ARGUMENTO ESPECÍFICO DA AMBULÂNCIA\nNo momento da autuação, o veículo, cadastrado como ambulância, ${sit==="Transportando paciente"?"transportava paciente":"prestava atendimento de urgência"}${acion?", com sirene e sinalizador luminoso acionados":""}. `;
+   t+=`Nessas condições, o veículo estava em serviço de urgência, situação prevista no art. 29, inciso VII, do CTB, que assegura às ambulâncias prioridade de trânsito e livre circulação. `;
+   t+=`Essa prerrogativa não dispensa o condutor de agir com cautela: a prioridade deve ocorrer com velocidade reduzida e com os devidos cuidados de segurança, conforme a alínea "d" do mesmo inciso. `;
+   t+=`Para comprovar a urgência, junta-se a ficha de atendimento ou de regulação (${v("ordemServico")||"número da ficha: [informar]"}) e o registro da ocorrência, nos termos da Resolução CONTRAN nº 268/2008.\n\n`;
+  }
+ }else{
+  t+=`IV – DA ANÁLISE DA AUTUAÇÃO\nA presente defesa busca a conferência dos requisitos legais do auto, da identificação do veículo, do enquadramento e dos elementos que comprovam a infração, à luz dos arts. 280 e 281 do CTB e das normas aplicáveis.\n\n`;
+ }
+ t+=`V – DOS PONTOS QUE DEVEM SER VERIFICADOS\n${sel.length?sel.map((x,i)=>(i+1)+". "+x).join("\n"):"Requer-se a análise dos requisitos formais e materiais do auto, bem como dos elementos de prova disponíveis."}\n\n`;
+ if(v("tipo")==="velocidade"){
+  t+=`Dados de velocidade informados:\nVelocidade medida: ${v("velMedida")||"[não informada]"}\nVelocidade considerada: ${v("velConsiderada")||"[não informada]"}\nLimite regulamentado: ${v("velLimite")||"[não informado]"}\nRequer-se a conferência dos dados da medição, da identificação do equipamento e da verificação metrológica exigível.\n\n`;
+ }
+ t+=`VI – DA IRREGULARIDADE APONTADA\n${v("erro")||"A irregularidade deverá ser examinada a partir dos documentos, registros e circunstâncias concretas da ocorrência."}\n\n`;
+ t+=`VII – DAS PROVAS\n${v("provas")||"O requerente solicita a análise dos documentos que acompanham esta peça e dos registros pertinentes mantidos pelo órgão."}\n\n`;
+ t+=`VIII – DOS DOCUMENTOS E INFORMAÇÕES REQUERIDOS\n${ped.length?ped.map((x,i)=>(i+1)+". "+x).join("\n"):"Requer-se acesso aos documentos pertinentes à comprovação da autuação, na forma da legislação aplicável."}\n\n`;
+ t+=`Requer-se que os documentos e registros pertinentes sejam considerados no julgamento. Este pedido não implica suspensão automática dos prazos de defesa ou recurso.\n\n`;
+ t+=`IX – DOS PEDIDOS\nDiante do exposto, requer:\n1. O recebimento e conhecimento desta ${fase};\n2. A análise da regularidade formal e material do auto de infração;\n3. A apreciação dos documentos, registros e circunstâncias descritos;\n4. O acesso aos documentos pertinentes que estejam sob guarda do órgão, observadas as regras aplicáveis;\n5. Constatada inconsistência ou irregularidade legal, o arquivamento do auto e o cancelamento da penalidade, conforme o estágio processual;\n`;
+ t+= (fase.includes("JARI")||fase.includes("CETRAN")) ? `6. O reconhecimento do efeito suspensivo do recurso tempestivo, nos termos do art. 285 do CTB, quando preenchidos os requisitos legais;\n` : `6. Na hipótese de posterior imposição de penalidade, a observância dos meios e prazos legais para recurso, inclusive quanto ao efeito suspensivo previsto no art. 285 do CTB, quando cabível;\n`;
+ t+=pedidosExtras(7);
+ t+=`X – INFORMAÇÕES COMPLEMENTARES\n${v("observacoes")||"Nada a acrescentar."}\n\nTermos em que,\nPede deferimento.\n\n`;
+ t+=`${v("cidadeData")||"________________, ____ de __________________ de ______"}\n\n____________________________________\n${v("motorista")||"Assinatura do requerente"}\n${v("cpf")?"CPF: "+v("cpf")+"\n":""}${v("diretor")?"\n\n____________________________________\n"+v("diretor")+"\n"+(v("cargoDiretor")||"Diretor(a)")+(v("portariaDiretor")?"\n"+v("portariaDiretor"):"")+"\n":""}`;
+ if(v("respNome")) t+="\n____________________________________\nResponsável pela apresentação\nNome: "+v("respNome")+"\n"+(v("respCargo")?"Cargo/função: "+v("respCargo")+"\n":"");
+ return t;
+}
+function gerar(){
+ if(v("cpf")&&!cpfValido(v("cpf"))) return alert("O CPF informado é inválido. Corrija-o ou deixe o campo vazio.");
+ registrarOrgao(v("orgao"));
+ const t=gerarTexto();
+ const logo=localStorage.getItem(KEYL);
+ $("resultado").innerHTML=(logo?`<div class="cab"><img src="${logo}" alt="Logomarca"></div>`:"")+`<pre>${escapar(t)}</pre>`;
+}
+function textoAtual(){return $("resultado").innerText||""}
+const CAB_LINHAS=["PREFEITURA MUNICIPAL DE BELÉM","SECRETARIA MUNICIPAL DE SAÚDE","DIVISÃO DE SERVIÇOS GERAIS","SETOR DE TRANSPORTES"];
+const RODAPE_LINHAS=["Avenida Almirante Barroso nº 4833, Bairro Castanheira – Belém/PA","CEP: 66.060-460 - E-mail: Transportesesma2015@gmail.com"];
+function montarWord(){
+ const logo=localStorage.getItem(KEYL);
+ const cabLogo=logo?`<p align=center style='text-align:center'><img src="${logo}" style="max-height:70px"></p>`:"";
+ const cab=CAB_LINHAS.map(l=>`<p align=center style='margin:0;text-align:center;font-family:Arial;font-size:10pt;font-weight:bold'>${l}</p>`).join("");
+ const rod=RODAPE_LINHAS.map(l=>`<p align=center style='margin:0;text-align:center;font-family:Arial;font-size:8pt'>${l}</p>`).join("");
+ const blocos=gerarTexto().split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+ const corpo=blocos.map(b=>{
+  const html=escapar(b).split("\n").join("<br>");
+  let alinha="justify";
+  if(/^_{3,}/.test(b)) alinha="center";
+  else if(b.length<120 && /\d{4}\.?$/.test(b) && / de /.test(b)) alinha="right";
+  else if(/^(AO|[IVX]+ – |Termos|Pede|De acordo)/.test(b)) alinha="left";
+  return `<p style='margin:0 0 10pt 0;text-align:${alinha};font-family:Arial;font-size:12pt;line-height:150%'>${html}</p>`;
+ }).join("");
+ return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>@page WordSection1{size:21cm 29.7cm;margin:2.54cm 1.91cm 2.54cm 1.91cm;mso-header-margin:1.25cm;mso-footer-margin:1.25cm;mso-header:h1;mso-footer:f1;}div.WordSection1{page:WordSection1;}</style></head><body><div class=WordSection1>${corpo}</div><div style='mso-element:header' id=h1>${cabLogo}${cab}</div><div style='mso-element:footer' id=f1>${rod}</div></body></html>`;
+}
+async function baixarWord(){
+ registrarOrgao(v("orgao"));
+ if(typeof JSZip==="undefined") return alert("Não consegui carregar o gerador de Word. Verifique a conexão com a internet e tente de novo.");
+ const zip=new JSZip();
+ const logo=localStorage.getItem(KEYL);
+ const run=(t,o={})=>`<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.b?"<w:b/>":""}<w:sz w:val="${o.sz||24}"/></w:rPr>${t.split("\n").map(l=>`<w:t xml:space="preserve">${escapar(l)}</w:t>`).join("<w:br/>")}</w:r>`;
+ const par=(t,jc,o={})=>`<w:p><w:pPr><w:spacing w:before="0" w:after="${o.after??200}" w:line="${o.line||240}" w:lineRule="auto"/>${o.ind?`<w:ind w:firstLine="${o.ind}"/>`:""}<w:jc w:val="${jc}"/></w:pPr>${run(t,o)}</w:p>`;
+ const blocos=gerarTexto().split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+ const corpo=blocos.map(b=>{
+  if(b.length<120 && / de /.test(b) && (/\d{4}\.?$/.test(b)||/_{3,}\.?$/.test(b))) return par(b,"right",{ind:0});
+  if(/^_{3,}/.test(b)) return b.split("\n").map((l,i)=>i===0?par(l,"center",{ind:0,after:0}):par(l,"center",{ind:0,after:0,b:i===1,sz:i===1?24:18})).join("");
+  if(/^(AO|[IVX]+ – |Termos|Pede)/.test(b)) return par(b,"left",{ind:0});
+  return b.includes("\n")?par(b,"left",{ind:0}):par(b,"both",{ind:709});
+ }).join("");
+ const cabLinhas=CAB_LINHAS.map(l=>par(l,"center",{b:true,sz:20,after:0,line:240,ind:0})).join("");
+ const rodLinhas=RODAPE_LINHAS.map(l=>par(l,"center",{sz:16,after:0,line:240,ind:0})).join("");
+ const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+ let logoXml="", relsHeader="";
+ if(logo){
+  const img=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=logo;});
+  let pngData=null;
+  if(img){const c=document.createElement("canvas");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);pngData=c.toDataURL("image/png");}
+  if(img){
+   const cy=720000, cx=Math.round(cy*img.width/img.height);
+   zip.file("word/media/logo.png", pngData.split(",")[1], {base64:true});
+   relsHeader=`<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>`;
+   logoXml=`<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Logomarca"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  }
+ }
+ const cabecalho=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${logoXml}${cabLinhas}</w:hdr>`;
+ const rodape=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${rodLinhas}</w:ftr>`;
+ const documento=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${corpo}<w:sectPr><w:headerReference w:type="default" r:id="rIdH2"/><w:headerReference w:type="first" r:id="rIdH1"/><w:footerReference w:type="default" r:id="rIdF2"/><w:footerReference w:type="first" r:id="rIdF1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1080" w:bottom="1440" w:left="1080" w:header="708" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>`;
+ zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>`);
+ zip.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+ zip.file("word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdH1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdF1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rIdF2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/><Relationship Id="rIdH2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/></Relationships>`);
+ zip.file("word/_rels/header1.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relsHeader}</Relationships>`);
+ zip.file("word/document.xml",documento);
+ zip.file("word/header1.xml",cabecalho);
+ zip.file("word/footer1.xml",rodape);
+ zip.file("word/footer2.xml",rodape);
+ zip.file("word/header2.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p/></w:hdr>`);
+ const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="oficio_defesa.docx";a.click();URL.revokeObjectURL(a.href);
+}
+function baixarWordDoc(){
+ registrarOrgao(v("orgao"));
+ const b=new Blob(["﻿",montarWord()],{type:"application/msword"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="oficio_defesa.doc";a.click();URL.revokeObjectURL(a.href);
+}
+function baixarWordAntigo(){
+ gerar();
+ const logo=localStorage.getItem(KEYL);
+ const logoB=localStorage.getItem(KEYL);
+ const corpo=(logoB?`<p align="center"><img src="${logoB}" style="max-height:80px"></p>`:"")+`<p style="font-family:'Times New Roman';font-size:12pt;line-height:150%">${escapar(gerarTexto()).replace(/\n/g,"<br>")}</p>`;
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:12pt}pre{white-space:pre-wrap;font-family:"Times New Roman",serif;font-size:12pt}.cab{text-align:center}.cab img{max-height:80px}</style></head><body style="font-family:'Times New Roman';font-size:12pt">${corpo}</body></html>`;
+ const blob=new Blob(["﻿",html],{type:"application/msword"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="oficio_defesa.doc";a.click();URL.revokeObjectURL(a.href);
+}
+function copiarTexto(){
+ const t=gerarTexto();
+ navigator.clipboard.writeText(t).then(()=>alert("Texto copiado.")).catch(()=>alert("Não foi possível copiar automaticamente. Selecione o texto gerado e use CTRL+C."));
+}
+function baixarTXT(){
+ gerar();
+ const b=new Blob([gerarTexto()],{type:"text/plain;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="defesa_transito.txt";a.click();URL.revokeObjectURL(a.href);
+}
+function limpar(){
+ if(!confirm("Limpar os campos da defesa?")) return;
+ ["auto","codigo","data","hora","local","velMedida","velConsiderada","velLimite","fatos","erro","provas","observacoes","placa","veiculo","motorista","cpf","descricaoAmb"].forEach(id=>$(id).value="");
+ document.querySelectorAll("#pedidos input,#perguntas input").forEach(x=>x.checked=false);
+ $("resultado").textContent="Preencha os dados e clique em GERAR DEFESA / OFÍCIO.";
+}
+
+// ---------- multas registradas
+const STATUS=["Recebida","Defesa em elaboração","Defesa protocolada","Defesa deferida","Defesa indeferida","Recurso JARI","Recurso CETRAN","Paga","Cancelada","Encerrada"];
+const SITUACOES_FINAIS=["Defesa deferida","Defesa indeferida","Paga","Cancelada","Encerrada"];
+let ultimoRel=[];
+const txt=s=>escapar(String(s??""));
+function normalizar(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/\s+/g," ")}
+function numeros(s){return String(s||"").replace(/\D/g,"")}
+function placaNorm(p){return String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function hojeISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function cpfValido(cpf){cpf=numeros(cpf);if(!cpf)return true;if(cpf.length!==11||/^(\d)\1{10}$/.test(cpf))return false;let soma=0;for(let i=0;i<9;i++)soma+=Number(cpf[i])*(10-i);let d1=(soma*10)%11;if(d1===10)d1=0;if(d1!==Number(cpf[9]))return false;soma=0;for(let i=0;i<10;i++)soma+=Number(cpf[i])*(11-i);let d2=(soma*10)%11;if(d2===10)d2=0;return d2===Number(cpf[10]);}
+function placaValida(p){p=placaNorm(p);return /^[A-Z]{3}[0-9]{4}$/.test(p)||/^[A-Z]{3}[0-9][A-Z][0-9]{2}$/.test(p)}
+function normStatus(s){const m={"Autuada":"Recebida","Defesa enviada":"Defesa protocolada"};return m[s]||s||"Recebida"}
+function chaveCond(x){return numeros(x.cpf)||("semcpf:"+normalizar(x.condutor)+"|placa:"+placaNorm(x.placa))}
+function prazoVencido(x){return !!x.prazo&&x.prazo<hojeISO()&&!SITUACOES_FINAIS.includes(x.situacao)}
+function migrarMultas(){
+ const a=lista(KEYI); let mudou=false;
+ a.forEach(x=>{
+  if(!x.id){x.id=String(Date.now())+Math.random().toString().slice(2,7);mudou=true}
+  if(!x.ait&&x.auto){x.ait=x.auto;mudou=true}
+  if(!x.situacao){x.situacao=normStatus(x.status);mudou=true}
+  if(!x.modelo&&x.veiculo){x.modelo=x.veiculo;mudou=true}
+ });
+ if(mudou) gravar(KEYI,a);
+}
+function limparMulta(){
+ ["iEditId","iAit","iData","iHora","iPlaca","iVeiculo","iCondutor","iCpf","iOrgao","iValor","iLocal","iRecebimento","iPrazo","iProtocolo","iObs"].forEach(k=>$(k).value="");
+ $("iStatus").value="Recebida";
+}
+function salvarMulta(){
+ if(!exigeLogin()) return;
+ const ait=v("iAit"), data=v("iData"), cond=v("iCondutor"), placa=placaNorm(v("iPlaca"));
+ if(!ait||!data||!cond||!placa) return alert("Para salvar, preencha: número do AIT, data da infração, nome do condutor e placa.");
+ if(!placaValida(placa)) return alert("Confira a placa. Use ABC1234 ou ABC1D23.");
+ const cpf=numeros(v("iCpf"));
+ if(cpf&&!cpfValido(cpf)) return alert("CPF inválido. Corrija os dígitos verificadores ou deixe o campo vazio.");
+ const id=$("iEditId").value||(String(Date.now())+Math.random().toString().slice(2,7));
+ const a=lista(KEYI); const org=normalizar(v("iOrgao"));
+ const repetida=a.find(x=>x.id!==id&&normalizar(x.ait)===normalizar(ait)&&normalizar(x.orgao)===org);
+ if(repetida&&!confirm("Já existe registro com o mesmo AIT e órgão autuador. Pode ser duplicidade. Deseja salvar mesmo assim?")) return;
+ const reg={id,ait,data,hora:v("iHora"),tipo:v("iTipo"),placa,modelo:v("iVeiculo"),condutor:cond,cpf,orgao:v("iOrgao"),valor:v("iValor"),local:v("iLocal"),recebimento:$("iRecebimento").value,prazo:$("iPrazo").value,situacao:$("iStatus").value,protocolo:v("iProtocolo"),obs:v("iObs"),atualizadoEm:new Date().toISOString()};
+ const i=a.findIndex(x=>x.id===id); const antes=i>=0?{...a[i]}:null;
+ if(i>=0)a[i]=reg; else a.push(reg);
+ if(!gravar(KEYI,a)) return; registrarHistorico(antes?"Edição de multa":"Cadastro de multa",antes,reg); registrarOrgao(reg.orgao); limparMulta(); desenharInfracoes(); preencherSelects();
+ alert("Multa salva.");
+}
+function editarMulta(id){
+ const x=lista(KEYI).find(a=>a.id===id); if(!x) return;
+ $("iEditId").value=x.id; $("iAit").value=x.ait||""; $("iData").value=x.data||""; $("iHora").value=x.hora||"";
+ $("iTipo").value=x.tipo||"outro"; $("iPlaca").value=x.placa||""; $("iVeiculo").value=x.modelo||"";
+ $("iCondutor").value=x.condutor||""; $("iCpf").value=x.cpf||""; $("iOrgao").value=x.orgao||"";
+ $("iValor").value=x.valor||""; $("iLocal").value=x.local||""; $("iRecebimento").value=x.recebimento||"";
+ $("iPrazo").value=x.prazo||""; $("iStatus").value=x.situacao||"Recebida"; $("iProtocolo").value=x.protocolo||"";
+ $("iObs").value=x.obs||"";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function excluirMulta(id){
+ if(!exigeLogin()) return;
+ if(!confirm("Excluir esta multa do registro? Esta ação não pode ser desfeita.")) return;
+ const antesExcluir=lista(KEYI).find(x=>x.id===id); if(!gravar(KEYI,lista(KEYI).filter(x=>x.id!==id))) return; if(antesExcluir) db().from("multas_lixeira").insert({dados:antesExcluir}).then(r=>{if(r.error) alert("Erro ao mandar para a lixeira: "+r.error.message)}); registrarHistorico("Exclusão de multa",antesExcluir,null); desenharInfracoes(); preencherSelects();
+}
+function salvarInfracaoDaDefesa(){
+ if(!exigeLogin()) return;
+ const ait=v("auto"), cond=v("motorista");
+ if(!ait||!v("data")||!v("placa")) return alert("Para salvar, informe o número do auto, a data da infração e a placa.");
+ if(!placaValida(v("placa"))) return alert("Confira a placa informada. Use ABC1234 ou ABC1D23.");
+ if(v("cpf")&&!cpfValido(v("cpf"))) return alert("O CPF informado é inválido. Corrija-o ou deixe o campo vazio.");
+ registrarOrgao(v("orgao"));
+ const a=lista(KEYI); const orgDefesa=normalizar(v("orgao"));
+ const i=a.findIndex(x=>normalizar(x.ait||x.auto)===normalizar(ait)&&normalizar(x.orgao)===orgDefesa);
+ const antigo=i>=0?a[i]:{};
+ const reg={id:antigo.id||(String(Date.now())+Math.random().toString().slice(2,7)),ait,data:v("data"),hora:v("hora"),tipo:v("tipo"),placa:placaNorm(v("placa")),modelo:v("veiculo"),condutor:cond,cpf:numeros(v("cpf")),orgao:v("orgao"),valor:antigo.valor||"",local:v("local"),recebimento:v("dataRecebimento"),prazo:v("prazo"),situacao:antigo.situacao||"Defesa em elaboração",protocolo:antigo.protocolo||"",obs:antigo.obs||"",atualizadoEm:new Date().toISOString()};
+ if(i>=0)a[i]=reg; else a.push(reg);
+ if(!gravar(KEYI,a)) return; registrarHistorico(antigo.id?"Atualização da multa pela defesa":"Cadastro da multa pela defesa",i>=0?antigo:null,reg); preencherSelects(); desenharInfracoes();
+ alert("Multa salva em Multas registradas. Você pode mudar a situação dela na aba Multas registradas.");
+}
+function atualizarDuplicidades(){
+ const a=lista(KEYI); const exatas=[], possiveis=[];
+ for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+  const p=a[i],q=a[j];
+  if(normalizar(p.ait||p.auto)&&normalizar(p.ait||p.auto)===normalizar(q.ait||q.auto)&&normalizar(p.orgao)===normalizar(q.orgao)) exatas.push([p,q]);
+  else if(p.placa&&p.placa===q.placa&&p.data===q.data&&p.tipo===q.tipo&&normalizar(p.ait||p.auto)!==normalizar(q.ait||q.auto)) possiveis.push([p,q]);
+ }
+ const linha=([p,q])=>`<li>${txt(p.ait||p.auto)} e ${txt(q.ait||q.auto)}: ${txt(p.condutor)}, placa ${txt(p.placa)}, ${dataBr(p.data)}</li>`;
+ let h="";
+ if(exatas.length) h+=`<p>Atenção: AIT repetido para o mesmo órgão autuador (${exatas.length}). Confira se não é um erro de cadastro.</p><ul>${exatas.map(linha).join("")}</ul>`;
+ if(possiveis.length) h+=`<p>Conferir: mesma placa, data e infração, mas com AITs diferentes (${possiveis.length}). Pode ser uma infração separada ou um erro de lançamento.</p><ul>${possiveis.map(linha).join("")}</ul>`;
+ $("alertaDuplicidade").innerHTML=h||"Nenhuma duplicidade encontrada.";
+}
+function desenharInfracoes(){
+ migrarMultas();
+ const busca=normalizar(v("fBusca")), st=v("fStatus"), tp=v("fTipo");
+ const filtradas=lista(KEYI).filter(x=>(!st||x.situacao===st)&&(!tp||x.tipo===tp)&&normalizar([x.ait,x.placa,x.condutor,x.cpf].join(" ")).includes(busca))
+  .sort((p,q)=>(q.data||"").localeCompare(p.data||""));
+ $("tabelaInfracoes").innerHTML="<tr><th>AIT</th><th>Data</th><th>Infração</th><th>Placa</th><th>Condutor</th><th>Valor</th><th>Situação</th><th>Ações</th></tr>"+
+ (filtradas.map(x=>`<tr><td class="nw">${txt(x.ait)}</td><td class="nw">${dataBr(x.data)}</td><td>${TIPOS[x.tipo]?txt(TIPOS[x.tipo].nome):txt(x.tipo)}</td><td class="nw">${txt(x.placa)}</td><td>${txt(x.condutor)}</td><td class="nw">R$ ${Number(x.valor||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>${txt(x.situacao)}${prazoVencido(x)?"<br><small>Prazo vencido</small>":""}</td><td><button class="green" onclick="usarMultaNaDefesa('${x.id}')">USAR NA DEFESA</button> ${x.pdf?`<button class="gray" onclick="baixarPdfMulta('${x.id}')">PDF</button> `:""}<button class="gray" onclick="editarMulta('${x.id}')">Editar</button> <button class="red" onclick="excluirMulta('${x.id}')">Excluir</button></td></tr>`).join("")||"<tr><td colspan='8'>Nenhuma multa encontrada.</td></tr>");
+ atualizarDuplicidades();
+}
+function registrarHistorico(acao,antes,depois){
+ const h=lista(KEYH);
+ h.unshift({id:String(Date.now())+Math.random().toString(36).slice(2,7),data:new Date().toISOString(),acao,antes:antes||null,depois:depois||null});
+ gravar(KEYH,h.slice(0,500)); desenharHistorico();
+}
+function desenharHistorico(){
+ const el=$("historicoAlteracoes"); if(!el) return;
+ const h=lista(KEYH).slice(0,30);
+ el.innerHTML=h.length?"<table><tr><th>Data/hora</th><th>Operação</th><th>Resumo</th></tr>"+h.map(x=>{const r=x.depois||x.antes||{};return `<tr><td>${txt(new Date(x.data).toLocaleString("pt-BR"))}</td><td>${txt(x.acao)}</td><td>${txt(r.ait||r.placa||r.orgao||"Registro")}</td></tr>`}).join("")+"</table>":"Nenhuma alteração registrada ainda.";
+}
+function analisarMulta(){
+ const achados=[],alertas=[],positivos=[];const t=v("tipo"),fase=v("fase"),amb=v("tipoVeiculo")==="Ambulância";
+ if(!v("orgao"))achados.push("Informe o órgão autuador.");
+ if(!v("auto"))achados.push("Informe o número do Auto de Infração (AIT).");
+ if(!v("data"))achados.push("Informe a data da infração.");
+ if(!v("placa")||!placaValida(v("placa")))achados.push("Confira a placa: formato antigo ABC1234 ou Mercosul ABC1D23.");
+ if(!v("motorista"))achados.push("Informe o nome do condutor ou do responsável indicado na autuação.");
+ if(v("cpf")&&!cpfValido(v("cpf")))achados.push("O CPF informado não passou na validação dos dígitos verificadores.");
+ if(!v("local"))achados.push("Informe o local da ocorrência.");
+ if(!v("codigo"))alertas.push("O código da infração não foi informado. Confira exatamente o código e o desdobramento no AIT.");
+ if(!v("dataRecebimento"))alertas.push("A data de recebimento da notificação não foi informada; confira a notificação e a forma de expedição.");
+ if(!v("prazo"))alertas.push("O prazo final não foi informado. Não deixe de conferir a data indicada pelo órgão.");
+ else if(v("prazo")<hojeISO())alertas.push("A data final informada já passou. Confirme imediatamente se ainda existe medida administrativa cabível.");
+ if(!v("relato")&&!v("fatos"))alertas.push("Ainda não há relato concreto do condutor nem descrição dos fatos. Evite argumentos genéricos.");
+ if(!v("provas"))alertas.push("Não foram descritas provas disponíveis. Verifique documentos, fotos, vídeos, ordens de serviço ou testemunhas.");
+ if(["sinal","velocidade"].includes(t)&&amb){
+  if(v("situacao")!=="Em atendimento de urgência"&&v("situacao")!=="Transportando paciente"&&v("situacao")!=="Em deslocamento para buscar paciente")alertas.push("A situação selecionada não demonstra, por si só, atendimento de emergência. Descreva e comprove a natureza do deslocamento.");
+  if(v("sirene")!=="Sim"||v("giroflex")!=="Sim")alertas.push("Para invocar prerrogativas de veículo de emergência, confira os requisitos legais e registre fielmente o uso dos sinais sonoros e luminosos; não declare requisito não atendido.");
+  if(t==="sinal"&&v("reducao")!=="Sim")alertas.push("Em cruzamentos, a legislação exige cautela e redução de velocidade. Esclareça as circunstâncias reais.");
+ }
+ if(t==="velocidade"){if(!v("velMedida")||!v("velConsiderada")||!v("velLimite"))alertas.push("Para excesso de velocidade, preencha velocidade medida, considerada e limite, conforme a notificação.");positivos.push("Conferir identificação do medidor, dados da medição, sinalização e verificação metrológica aplicável.");}
+ if(t==="sinal")positivos.push("Se houver dúvida real sobre o semáforo, solicite registros de funcionamento/manutenção e imagens da ocorrência.");
+ if(t==="cinto")positivos.push("Película ou ausência de fotografia, isoladamente, não anulam automaticamente a autuação. Investigue as condições concretas de observação e a descrição do agente.");
+ if(t==="notificacao")positivos.push("Confira consistência do AIT (art. 280 do CTB) e hipóteses de arquivamento do art. 281, inclusive o prazo legal de expedição da notificação da autuação.");
+ if(!achados.length)positivos.push("Os principais campos de identificação estão preenchidos. Isso não significa que a autuação seja inválida; é necessário confrontar o AIT e as provas.");
+ const listaHtml=(a)=>a.length?"<ul>"+a.map(x=>"<li>"+escapar(x)+"</li>").join("")+"</ul>":"<p>Nenhum item identificado nesta categoria.</p>";
+ $("analiseMulta").innerHTML="<div class='panel'><p>Resultado da análise preliminar</p><p>Fase selecionada: "+escapar(fase)+" | Infração: "+escapar(TIPOS[t]?TIPOS[t].nome:t)+"</p><p>Informações que faltam ou precisam de correção</p>"+listaHtml(achados)+"<p>Pontos de atenção</p>"+listaHtml(alertas)+"<p>Verificações recomendadas</p>"+listaHtml(positivos)+"<p class='small'>Limite: esta análise é automatizada e preliminar. Não consulta o órgão autuador, não confirma fatos nem substitui conferência jurídica. Pedido de documentos não suspende automaticamente prazos.</p></div>";
+}
+let dashCharts={};
+function renderDashboard(){
+ if(!$("dAno")) return;
+ const anosTodos=[...new Set(lista(KEYI).map(x=>(x.data||"").slice(0,4)).concat([String(new Date().getFullYear())]))].filter(Boolean).sort().reverse();
+ if(!$("dAno").options.length) $("dAno").innerHTML=anosTodos.map(a=>`<option>${a}</option>`).join("");
+ const ano=$("dAno").value||String(new Date().getFullYear());
+ const rows=lista(KEYI).filter(x=>(x.data||"").startsWith(ano));
+ const meses=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+ const cont=Array(12).fill(0); let valTotal=0,pagas=0,abertas=0,vencidas=0;
+ rows.forEach(x=>{ const m=parseInt((x.data||"").slice(5,7),10)-1; if(m>=0&&m<12)cont[m]++; valTotal+=Number(x.valor||0);
+  if(x.situacao==="Paga")pagas++; else if(!SITUACOES_FINAIS.includes(x.situacao))abertas++; if(prazoVencido(x))vencidas++; });
+ const cartao=(rot,n)=>`<div class="panel" style="text-align:center;margin:0"><small>${rot}</small><div style="font-size:20px;font-weight:bold">${n}</div></div>`;
+ $("dashCards").innerHTML=cartao("Total de multas",rows.length)+cartao("Valor somado (R$)",valTotal.toFixed(2))+cartao("Pagas",pagas)+cartao("Em aberto",abertas)+cartao("Prazo vencido",vencidas);
+ const porTipo={}; Object.keys(TIPOS).forEach(k=>porTipo[k]=0); rows.forEach(x=>{ if(x.tipo in porTipo)porTipo[x.tipo]++; });
+ const porSit={}; STATUS.forEach(x=>porSit[x]=0); rows.forEach(x=>{ if(x.situacao in porSit)porSit[x.situacao]++; });
+ const g={}; rows.forEach(x=>{const k=chaveCond(x); if(!g[k])g[k]={nome:x.condutor||"Não informado",q:0}; g[k].q++;});
+ const todos=Object.values(g).map(r=>({...r,val:0})); rows.forEach(x=>{const r=g[chaveCond(x)]; if(r) r.val=(r.val||0)+Number(x.valor||0);});
+ const rankAll=Object.values(g).sort((a,b)=>b.q-a.q||b.val-a.val);
+ $("dashRanking").innerHTML=rankAll.length?`<table><tr><th>Posição</th><th>Condutor</th><th>Multas</th><th>Valor (R$)</th></tr>${rankAll.map((r,i)=>`<tr><td>${i+1}º</td><td>${txt(r.nome)}</td><td>${r.q}</td><td>${(r.val||0).toFixed(2)}</td></tr>`).join("")}</table>`:"<p>Sem dados no período.</p>";
+ const top=rankAll.slice(0,5);
+ const cor=["#2f6fa3","#153b63","#5b9bd5","#8fb8de","#c0d6ea","#3a7d44","#b35c00","#7a2e8e","#a52a2a","#4d4d4d"];
+ Object.values(dashCharts).forEach(c=>c&&c.destroy()); dashCharts={};
+ if(typeof Chart==="undefined"){ $("dashCards").insertAdjacentHTML("afterend",'<p class="small">Os gráficos precisam de internet para carregar a biblioteca. Os números acima continuam válidos.</p>'); return; }
+ dashCharts.tipo=new Chart($("chartTipo"),{type:"bar",data:{labels:Object.keys(TIPOS).map(k=>TIPOS[k].nome),datasets:[{label:"Quantidade",data:Object.keys(TIPOS).map(k=>porTipo[k]),backgroundColor:"#2f6fa3"}]},options:{indexAxis:"y",maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ dashCharts.mes=new Chart($("chartMes"),{type:"bar",data:{labels:meses,datasets:[{label:"Multas",data:cont,backgroundColor:"#2f6fa3"}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+ dashCharts.sit=new Chart($("chartSit"),{type:"doughnut",data:{labels:STATUS,datasets:[{data:STATUS.map(x=>porSit[x]),backgroundColor:cor}]},options:{maintainAspectRatio:false}});
+ dashCharts.inf=new Chart($("chartInf"),{type:"bar",data:{labels:top.map(r=>r.nome),datasets:[{label:"Multas",data:top.map(r=>r.q),backgroundColor:"#153b63"}]},options:{indexAxis:"y",maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+}
+function toggleDrop(id){ const el=$(id); el.style.display=el.style.display==="block"?"none":"block"; }
+function preencherTiposRel(){
+ const ks=Object.keys(TIPOS);
+ $("rTipoDrop").innerHTML=`<label style="display:block;margin:2px 0"><input type="checkbox" checked data-todos="1" onchange="rTipoTodos(this)" style="width:auto;margin-right:6px"> Todos</label>`+
+  ks.map(k=>`<label style="display:block;margin:2px 0"><input type="checkbox" checked data-t="${k}" onchange="rTipoAtualiza()" style="width:auto;margin-right:6px"> ${TIPOS[k].nome}</label>`).join("");
+ rTipoAtualiza(false);
+}
+function rTipoTodos(el){ document.querySelectorAll("#rTipoDrop input[data-t]").forEach(x=>x.checked=el.checked); rTipoAtualiza(); }
+function tiposRelSel(){ return [...document.querySelectorAll("#rTipoDrop input[data-t]:checked")].map(x=>x.dataset.t); }
+function rTipoAtualiza(recarregar=true){
+ const total=Object.keys(TIPOS).length, sel=tiposRelSel();
+ const todos=sel.length===total;
+ document.querySelector("#rTipoDrop input[data-todos]").checked=todos;
+ $("rTipoBtn").textContent=(todos?"Todos":(sel.length?sel.length+" selecionado(s)":"Nenhum"))+" ▼";
+ if(recarregar) gerarRelatorios();
+}
+function secaoMarcar(el){
+ document.querySelectorAll('[data-sec="'+el.dataset.k+'"]').forEach(s=>s.classList.toggle("naoimpsec",!el.checked));
+}
+function tabelaDuplicadas(rows){
+ const linhas=[];
+ const porAit={}; rows.forEach(x=>{ if(!x.ait) return; const k=x.ait.trim()+"|"+(x.orgao||""); (porAit[k]=porAit[k]||[]).push(x); });
+ Object.values(porAit).filter(a=>a.length>1).forEach(a=>a.forEach(x=>linhas.push({x,motivo:"Mesmo AIT e mesmo órgão"})));
+ const porChave={}; rows.forEach(x=>{ const k=(x.placa||"")+"|"+(x.data||"")+"|"+(x.tipo||""); (porChave[k]=porChave[k]||[]).push(x); });
+ Object.values(porChave).filter(a=>a.length>1&&new Set(a.map(x=>x.ait)).size>1).forEach(a=>a.forEach(x=>linhas.push({x,motivo:"Mesma placa, data e tipo, com AIT diferente"})));
+ const corpo=linhas.map(({x,motivo})=>`<tr><td>${txt(x.ait)}</td><td>${txt(x.orgao)}</td><td>${dataBr(x.data)}</td><td>${txt(x.placa)}</td><td>${TIPOS[x.tipo]?txt(TIPOS[x.tipo].nome):txt(x.tipo)}</td><td>${txt(x.condutor)}</td><td>${txt(motivo)}</td></tr>`).join("");
+ return `<h2>Multas duplicadas</h2><p class="small">Mostra multas com o mesmo número de AIT no mesmo órgão, ou com a mesma placa, data e tipo mas AIT diferente.</p>`+
+ (linhas.length?`<table><tr><th>AIT</th><th>Órgão</th><th>Data</th><th>Placa</th><th>Infração</th><th>Condutor</th><th>Motivo</th></tr>${corpo}</table>`:"<p>Nenhuma multa duplicada no período.</p>");
+}
+function tabelaInfratores(rows){
+ const g={};
+ rows.forEach(x=>{const k=chaveCond(x); if(!g[k])g[k]={nome:x.condutor||"Não informado",cpf:x.cpf||"",q:0,val:0,tipos:{}}; const r=g[k]; r.q++; r.val+=Number(x.valor||0); r.tipos[x.tipo]=(r.tipos[x.tipo]||0)+1;});
+ const ranking=Object.values(g).sort((a,b)=>b.q-a.q||b.val-a.val).slice(0,10);
+ const linhasRank=ranking.map((r,i)=>`<tr><td>${i+1}º</td><td>${txt(r.nome)}</td><td>${txt(r.cpf)}</td><td>${r.q}</td><td>${r.val.toFixed(2)}</td></tr>`).join("");
+ const repet=[];
+ Object.values(g).forEach(r=>Object.entries(r.tipos).forEach(([t,q])=>{ if(q>=2) repet.push({nome:r.nome,cpf:r.cpf,t,q}); }));
+ repet.sort((a,b)=>b.q-a.q||a.nome.localeCompare(b.nome));
+ const linhasRep=repet.map(r=>`<tr><td>${txt(r.nome)}</td><td>${txt(r.cpf)}</td><td>${TIPOS[r.t]?txt(TIPOS[r.t].nome):txt(r.t)}</td><td>${r.q}</td></tr>`).join("");
+ return `<h2>Ranking dos maiores infratores</h2><p class="small">Os 10 condutores com mais multas no período, ordenados pela quantidade e depois pelo valor.</p>`+
+ (ranking.length?`<table><tr><th>Posição</th><th>Condutor</th><th>CPF</th><th>Quantidade</th><th>Valor (R$)</th></tr>${linhasRank}</table>`:"<p>Nenhum registro.</p>")+
+ `<h2>Infrações repetidas por condutor</h2><p class="small">Mostra os condutores que cometeram o mesmo tipo de infração mais de uma vez no período.</p>`+
+ (repet.length?`<table><tr><th>Condutor</th><th>CPF</th><th>Infração</th><th>Quantidade</th></tr>${linhasRep}</table>`:"<p>Nenhum condutor repetiu a mesma infração no período.</p>");
+}
+function tabelaCondutores(rows){
+ const g={};
+ rows.forEach(x=>{const k=chaveCond(x); if(!g[k])g[k]={nome:x.condutor||"Não informado",cpf:x.cpf||"",q:0,val:0,placas:new Set()}; g[k].q++; g[k].val+=Number(x.valor||0); g[k].placas.add(x.placa)});
+ const linhas=Object.values(g).sort((a,b)=>b.q-a.q).map(r=>`<tr><td>${txt(r.nome)}</td><td>${txt(r.cpf)}</td><td>${r.q}</td><td>${r.placas.size}</td><td>${r.val.toFixed(2)}</td></tr>`).join("");
+ return `<h2>Multas por condutor</h2><p class="small">Mostra quantas multas cada condutor recebeu no período e em quantos veículos diferentes ele dirigiu. Quando não há CPF, o agrupamento considera também a placa, para não juntar pessoas com o mesmo nome.</p><table><tr><th>Condutor</th><th>CPF</th><th>Quantidade</th><th>Veículos diferentes</th><th>Valor (R$)</th></tr>${linhas||"<tr><td colspan='5'>Nenhum registro.</td></tr>"}</table>`;
+}
+function tabelaDetalhada(rows){
+ const ord=[...rows].sort((a,b)=>normalizar(a.condutor).localeCompare(normalizar(b.condutor))||(a.data||"").localeCompare(b.data||""));
+ const linhas=ord.map(x=>`<tr><td>${txt(x.condutor||"Não informado")}</td><td>${txt(x.cpf)}</td><td>${dataBr(x.data)}</td><td>${txt(x.ait)}</td><td>${TIPOS[x.tipo]?txt(TIPOS[x.tipo].nome):txt(x.tipo)}</td><td>${txt(x.placa)}</td><td>${Number(x.valor||0).toFixed(2)}</td><td>${txt(x.situacao)}</td></tr>`).join("");
+ return `<h2>Todas as infrações por condutor</h2><table><tr><th>Condutor</th><th>CPF</th><th>Data</th><th>AIT</th><th>Infração</th><th>Placa</th><th>Valor (R$)</th><th>Situação</th></tr>${linhas||"<tr><td colspan='8'>Nenhum registro.</td></tr>"}</table>`;
+}
+function tabelaPorTipo(rows){
+ const g={}; rows.forEach(x=>{const k=x.tipo||"outro"; if(!g[k])g[k]={q:0,val:0}; g[k].q++; g[k].val+=Number(x.valor||0)});
+ const linhas=Object.keys(g).sort((a,b)=>g[b].q-g[a].q).map(k=>`<tr><td>${txt(TIPOS[k]?TIPOS[k].nome:k)}</td><td>${g[k].q}</td><td>${g[k].val.toFixed(2)}</td></tr>`).join("");
+ return `<h2>Totais por tipo de infração</h2><table><tr><th>Infração</th><th>Quantidade</th><th>Valor (R$)</th></tr>${linhas||"<tr><td colspan='3'>Nenhum registro.</td></tr>"}</table>`;
+}
+function colNome(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function celXml(ref,val){
+ if(typeof val==="number"&&isFinite(val)) return `<c r="${ref}"><v>${val}</v></c>`;
+ return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapar(String(val??""))}</t></is></c>`;
+}
+async function exportarExcel(){
+ gerarRelatorios();
+ if(!ultimoRel.length) return alert("Não há registros para exportar com os filtros atuais.");
+ if(typeof JSZip==="undefined") return alert("Não consegui carregar o gerador de Excel. Verifique a conexão com a internet, ou use EXPORTAR CSV.");
+ const cab=["Condutor","CPF","Data","AIT","Infração","Placa","Modelo","Órgão","Valor (R$)","Situação","Prazo"];
+ const ord=[...ultimoRel].sort((a,b)=>normalizar(a.condutor).localeCompare(normalizar(b.condutor))||(a.data||"").localeCompare(b.data||""));
+ const linhas=ord.map(x=>[x.condutor||"Não informado",x.cpf||"",dataBr(x.data),x.ait||x.auto||"",TIPOS[x.tipo]?TIPOS[x.tipo].nome:(x.tipo||""),x.placa||"",x.modelo||x.veiculo||"",x.orgao||"",Number(x.valor||0),x.situacao||"",dataBr(x.prazo)]);
+ const total=ord.reduce((s,x)=>s+Number(x.valor||0),0);
+ const todas=[cab,...linhas,["Total","","","","","","","",Number(total.toFixed(2)),"",""]];
+ const sheetRows=todas.map((l,r)=>`<row r="${r+1}">${l.map((c,i)=>celXml(colNome(i)+(r+1),c)).join("")}</row>`).join("");
+ const larguras=[24,16,12,14,30,12,18,26,14,20,12];
+ const cols="<cols>"+larguras.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")+"</cols>";
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${sheetRows}</sheetData></worksheet>`;
+ const hdr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const zip=new JSZip();
+ zip.file("[Content_Types].xml",hdr+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+ zip.file("_rels/.rels",hdr+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ zip.file("xl/workbook.xml",hdr+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Relatorio" sheetId="1" r:id="rId1"/></sheets></workbook>');
+ zip.file("xl/_rels/workbook.xml.rels",hdr+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+ zip.file("xl/worksheets/sheet1.xml",sheet);
+ const blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="relatorio_multas.xlsx"; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportarCSV(){
+ if(!ultimoRel.length) return alert("Clique em ATUALIZAR no relatório antes de exportar.");
+ const cab=["AIT","Data","Tipo","Placa","Condutor","CPF","Órgão","Valor","Situação"];
+ const linhas=ultimoRel.map(x=>[x.ait||x.auto||"",x.data||"",TIPOS[x.tipo]?TIPOS[x.tipo].nome:(x.tipo||""),x.placa||"",x.condutor||"",x.cpf||"",x.orgao||"",x.valor||"",x.situacao||normStatus(x.status)]);
+ const csv="﻿"+[cab,...linhas].map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download="relatorio_multas.csv"; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportarBackup(){
+ const dados={}; Object.keys(localStorage).filter(k=>k.startsWith("defesas_v2_")&&k!=="defesas_v2_adminhash").forEach(k=>dados[k]=localStorage.getItem(k));
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({sistema:"defesas",versao:3,exportadoEm:new Date().toISOString(),dados},null,2)],{type:"application/json"}));
+ a.download="backup_defesas_"+hojeISO()+".json"; a.click(); URL.revokeObjectURL(a.href);
+}
+function importarBackup(ev){
+ if(!exigeLogin()){ev.target.value="";return;}
+ const f=ev.target.files[0]; if(!f) return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const j=JSON.parse(r.result); if(!j.dados) throw new Error("formato");
+   if(!confirm("A importação substitui os dados atuais deste navegador. Deseja continuar?")) return;
+   Object.keys(j.dados).forEach(k=>{if(k.startsWith("defesas_v2_")) localStorage.setItem(k,j.dados[k])});
+   alert("Backup importado. A página será atualizada."); location.reload();
+  }catch(e){alert("Arquivo de backup inválido.")}
+ };
+ r.readAsText(f); ev.target.value="";
+}
+
+// ---------- insere infração (campos por tipo)
+const KEYCX="defesas_v2_camposextra";
+const CAMPOS_BASE=[["insAit","Número do AIT (auto)","text"],["insCodigo","Código da infração","text"],["insData","Data da infração","date"],["insHora","Horário","time"],["insPlaca","Placa","text"],["insModelo","Modelo do veículo","text"],["insCondutor","Nome do condutor","text"],["insCpf","CPF do condutor (se souber)","text"],["insOrgao","Órgão autuador","text"],["insValor","Valor (R$)","number"],["insLocal","Local","text"],["insRecebimento","Data em que recebeu a notificação","date"],["insPrazo","Prazo final para defesa","date"],["insStatus","Situação atual","status"],["insProtocolo","Número do protocolo da defesa ou recurso","text"],["insNotificacao","Número da notificação","text"],["insExpedicao","Data de expedição da notificação","date"],["insEquipamento","Equipamento (número de série)","text"],["insArtigo","Artigo infringido (CTB)","text"],["insPontos","Pontos na CNH","text"],["insValorDesc","Valor com desconto (R$)","number"],["insValorTotal","Valor total a pagar (R$)","number"],["insAgente","Código do agente validador","text"],["insObs","Observações","textarea"]];
+const CAMPOS_TIPO={velocidade:[["insVelMedida","Velocidade medida","text"],["insTolerancia","Tolerância","text"],["insVelConsiderada","Velocidade considerada","text"],["insVelLimite","Limite regulamentado","text"]],sinal:[["insSemaforo","Semáforo estava funcionando?","text"],["insAmbulancia","Era ambulância em emergência?","text"]],cinto:[["insQuem","Quem foi apontado como não usando o cinto","text"],["insPelicula","Veículo com película nos vidros?","text"]],estacionamento:[["insMotivo","Motivo da parada ou estacionamento","text"]],faixa:[["insHorarioUso","Horário da passagem","text"]],acostamento:[["insMotivoAcost","Motivo da utilização do acostamento","text"]]};
+let extrasInsere=[];
+function lerCamposExtra(){try{return JSON.parse(localStorage.getItem(KEYCX)||"{}")}catch(e){return {}}}
+function campoHtml(id,rot,tp){
+ const lab="<label>"+escapar(rot)+"</label>";
+ if(tp==="status") return "<div>"+lab+'<select id="'+id+'">'+STATUS.map(x=>"<option>"+x+"</option>").join("")+"</select></div>";
+ if(tp==="textarea") return '<div style="grid-column:1/-1">'+lab+'<textarea id="'+id+'"></textarea></div>';
+ return "<div>"+lab+'<input id="'+id+'" type="'+tp+'"'+(tp==="number"?' step="0.01"':"")+"></div>";
+}
+function sincExtras(){extrasInsere.forEach((e,i)=>{const el=$("insX"+i); if(el) e.valor=el.value;});}
+function desenharExtras(){
+ $("insNaoReconhecidos").innerHTML=extrasInsere.length?"<h3>Campos não reconhecidos</h3>"+extrasInsere.map((e,i)=>'<div><label>'+escapar(e.nome)+' <span id="insXAv'+i+'" style="color:#b83232">(não reconhecido: confira o valor)</span></label><input id="insX'+i+'" value="'+escapar(e.valor)+'" oninput="if(this.value.trim()){var s=document.getElementById(\'insXAv'+i+'\'); if(s) s.style.display=\'none\';}"></div>').join(""):"";
+}
+function renderInsere(forcar){
+ const sel=$("insTipo");
+ if(!sel.options.length) sel.innerHTML=Object.keys(TIPOS).map(k=>'<option value="'+k+'">'+escapar(TIPOS[k].nome)+'</option>').join("");
+ if(!forcar&&$("insCampos").innerHTML) return;
+ const antes={};
+ document.querySelectorAll("#insCampos input,#insCampos textarea,#insCampos select").forEach(e=>{if(e.id&&!e.id.startsWith("insX")) antes[e.id]=e.value;});
+ sincExtras();
+ const valExtra={}; extrasInsere.forEach(e=>{valExtra[e.nome]=e.valor;});
+ const t=sel.value; const tipoCampos=CAMPOS_TIPO[t]||[];
+ $("insCampos").innerHTML='<div class="grid">'+CAMPOS_BASE.map(c=>campoHtml(c[0],c[1],c[2])).join("")+'</div>'+(tipoCampos.length?'<h3>Campos deste tipo</h3><div class="grid">'+tipoCampos.map(c=>campoHtml(c[0],c[1],c[2])).join("")+'</div>':"")+(t==="velocidade"?'<button class="gray" type="button" onclick="abrirPsie()">CONFERIR RADAR NO INMETRO (PSIE)</button>':"")+'<div id="insNaoReconhecidos"></div>';
+ Object.keys(antes).forEach(id=>{const el=$(id); if(el) el.value=antes[id];});
+ extrasInsere=(lerCamposExtra()[t]||[]).map(nome=>({nome,valor:valExtra[nome]||""}));
+ desenharExtras();
+}
+function adicionarCampoNovo(){
+ const nome=v("insNovoNome"); if(!nome) return alert("Digite o nome do campo.");
+ sincExtras();
+ if(!extrasInsere.some(e=>normalizar(e.nome)===normalizar(nome))) extrasInsere.push({nome,valor:v("insNovoValor")});
+ const t=$("insTipo").value, c=lerCamposExtra(); c[t]=[...new Set([...(c[t]||[]),nome])]; gravar(KEYCX,c);
+ $("insNovoNome").value=""; $("insNovoValor").value=""; desenharExtras();
+}
+function resetInsere(){ pdfAtual=null; $("insPdf").value=""; $("insPdfAviso").textContent=""; extrasInsere=[]; $("insCampos").innerHTML=""; renderInsere(true); $("insNovoNome").value=""; $("insNovoValor").value=""; }
+function limparInsere(){ if(!confirm("Limpar os campos desta infração?")) return; resetInsere(); }
+function salvarInsere(){
+ if(!exigeLogin()) return;
+ const t=$("insTipo").value;
+ const ait=v("insAit"), data=v("insData"), cond=v("insCondutor"), placa=placaNorm(v("insPlaca"));
+ if(!ait||!data||!cond||!placa) return alert("Para salvar, preencha: número do AIT, data da infração, nome do condutor e placa.");
+ if(!placaValida(placa)) return alert("Confira a placa. Use ABC1234 ou ABC1D23.");
+ const cpf=numeros(v("insCpf"));
+ if(cpf&&!cpfValido(cpf)) return alert("CPF inválido. Corrija os dígitos verificadores ou deixe o campo vazio.");
+ const org=normalizar(v("insOrgao"));
+ const rep=lista(KEYI).find(x=>normalizar(x.ait)===normalizar(ait)&&normalizar(x.orgao)===org);
+ if(rep&&!confirm("Já existe registro com o mesmo AIT e órgão autuador. Pode ser duplicidade. Deseja salvar mesmo assim?")) return;
+ const specific={}; (CAMPOS_TIPO[t]||[]).forEach(c=>{specific[c[1]]=v(c[0]);});
+ sincExtras(); const extras={}; extrasInsere.forEach(e=>{if(e.nome) extras[e.nome]=e.valor;});
+ const pdfSalvo=(pdfAtual&&pdfAtual.dados.length<=1500000)?pdfAtual:null;
+ const recibo={"Número da notificação":v("insNotificacao"),"Data de expedição da notificação":$("insExpedicao").value,"Equipamento (número de série)":v("insEquipamento"),"Artigo infringido (CTB)":v("insArtigo"),"Pontos na CNH":v("insPontos"),"Valor com desconto (R$)":v("insValorDesc"),"Valor total a pagar (R$)":v("insValorTotal"),"Código do agente validador":v("insAgente")};
+ Object.keys(recibo).forEach(k=>{if(!recibo[k]) delete recibo[k];});
+ const reg={id:String(Date.now())+Math.random().toString().slice(2,7),ait,data,hora:v("insHora"),tipo:t,placa,modelo:v("insModelo"),condutor:cond,cpf,orgao:v("insOrgao"),valor:v("insValor"),local:v("insLocal"),recebimento:$("insRecebimento").value,prazo:$("insPrazo").value,situacao:$("insStatus").value,protocolo:v("insProtocolo"),obs:v("insObs"),codigo:v("insCodigo"),extras:{...specific,...recibo,...extras},pdf:pdfSalvo,atualizadoEm:new Date().toISOString()};
+ const a=lista(KEYI); a.push(reg); if(!gravar(KEYI,a)) return;
+ registrarHistorico("Cadastro de multa (Insere infração)",null,reg); registrarOrgao(reg.orgao);
+ preencherSelects(); desenharInfracoes(); resetInsere();
+ alert("Infração salva em Multas registradas."+(pdfAtual&&!pdfSalvo?" O PDF é grande demais para guardar neste navegador, então a infração foi salva sem ele.":""));
+}
+
+// ---------- leitura de PDF da multa
+const TIPO_COD={"605-01":"sinal","604-12":"conversao","581-92":"acostamento","518-51":"cinto","518-52":"cinto"};
+const MARCAS_RE=/(FIAT|VOLKSWAGEN|VW|CHEVROLET|FORD|HONDA|TOYOTA|RENAULT|HYUNDAI|NISSAN|MITSUBISHI|PEUGEOT|CITRO[EË]N|MERCEDES|IVECO|YAMAHA|HONDA|KIA)[^\n]{3,60}/i;
+let pdfAtual=null;
+function extrairMulta(texto){
+ if(!texto||texto.trim().length<20) return null;
+ const campos={}, faltou=[];
+ const ach=(id,rot,val)=>{ if(val) campos[id]=val; else faltou.push(rot); };
+ const dataIso=d=>d.split("/").reverse().join("-");
+ let m;
+ m=texto.match(/N[º°o]?\s*DO\s*AUTO[\s\S]{0,80}?(\b[A-Z]{0,3}\d{5,})/i) || texto.match(/AUTO\s*\/\s*DOCUMENTO[\s\S]{0,40}?(\b[A-Z]{0,3}\d{5,})/i) || texto.match(/(?:AIT|Auto(?:\s+de\s+Infra[cç][aã]o)?)[^\d\n]{0,25}(\b[A-Z]{0,3}\d{5,})/i);
+ ach("insAit","Número do AIT",m&&m[1].trim().toUpperCase());
+ m=texto.match(/DATA\s+DA\s+INFRA[CÇ][AÃ]O[^\d]{0,60}(\d{2}\/\d{2}\/\d{4})/i) || texto.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
+ ach("insData","Data da infração",m&&dataIso(m[1]));
+ m=texto.match(/HORA\s+DA\s+INFRA[CÇ][AÃ]O[^\d]{0,40}(\d{2}:\d{2})/i); let hora=m&&m[1];
+ if(!hora){const h2=texto.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/); hora=h2&&h2[0];}
+ ach("insHora","Horário",hora);
+ m=texto.match(/PLACA[^A-Z0-9\n]{0,15}([A-Z]{3}-?\d[A-Z0-9]\d{2})/i) || texto.match(/\b([A-Z]{3}-?\d[A-Z0-9]\d{2})\b/);
+ ach("insPlaca","Placa",m&&m[1].replace("-","").toUpperCase());
+ m=texto.match(MARCAS_RE); ach("insModelo","Modelo do veículo",m&&m[0].replace(/[\s|]+$/,""));
+ m=texto.match(/VALOR\s*DA\s*MULTA[^\d]{0,40}(\d{1,3}(?:\.\d{3})*,\d{2})/i) || texto.match(/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})/); ach("insValor","Valor (R$)",m&&m[1].replace(/\./g,"").replace(",","."));
+ m=texto.match(/\b(\d{3}-\d{2})\b/) || texto.match(/\b(\d{4})\s+[0Oo]\b/) || texto.match(/\b(\d{4})\s+\d\s+[A-ZÀ-Ú]{4,}/); const cod=m&&m[1]; ach("insCodigo","Código da infração",cod);
+ m=texto.match(/Condutor[^:\n]{0,20}:\s*([^\n]{3,60})/i); ach("insCondutor","Nome do condutor",m&&m[1].trim());
+ m=texto.match(/LOCAL\s+DA\s+INFRA[CÇ][AÃ]O[:\s]*([^\n]{3,80}(?:\n[^\n]{2,60})?)/i) || texto.match(/Local[^:\n]{0,20}:\s*([^\n]{3,80})/i); ach("insLocal","Local",m&&m[1].replace(/\s*\n\s*/g," ").trim());
+ m=texto.match(/(DETRAN|SEGBEL|PRF|DNIT)/i); ach("insOrgao","Órgão autuador",m&&(/DETRAN/i.test(m[1])?"DETRAN-PA":/SEGBEL/i.test(m[1])?"SEGBEL Belém":m[1].toUpperCase()));
+ m=texto.match(/DATA\s+LIMITE\s+DE\s+RECURSO[\s\S]{0,120}?(\d{2}\/\d{2}\/\d{4})/i); ach("insPrazo","Prazo final para defesa",m&&dataIso(m[1]));
+ const numBR=s=>s.replace(/\./g,"").replace(",",".");
+ m=texto.match(/N[º°o]\s*DA\s*NOTIFICA[CÇ][AÃ]O[^\d]{0,30}(\d{6,})/i); ach("insNotificacao","Número da notificação",m&&m[1]);
+ m=texto.match(/DATA\s+D[AEO]\s+EXPEDI[CÇ][AÃ]O[\s\S]{0,80}?(\d{2}\/\d{2}\/\d{4})/i); ach("insExpedicao","Data de expedição da notificação",m&&dataIso(m[1]));
+ m=texto.match(/\b(FSC\s?\d{5,})/i); ach("insEquipamento","Equipamento (número de série)",m&&m[1].replace(/\s/g,"").toUpperCase());
+ m=texto.match(/(\d{2,3}[,.]\s?[IVX\d]{1,3})\s*DA\s*LEI\s*[\d.\/]+/i); ach("insArtigo","Artigo infringido (CTB)",m&&m[0].trim());
+ m=texto.match(/\d{1,3}[,.]\s?[IVX\d]{1,3}\s*DA\s*LEI[^\n]*?\s(\d{2})\s+R\$/i); ach("insPontos","Pontos na CNH",m&&m[1]);
+ m=texto.match(/VALOR\s+COM\s+DESCONTO[\s\S]{0,200}?R\$\s?(\d[\d.]*,\d{2})\s+R\$\s?(\d[\d.]*,\d{2})/i); ach("insValorDesc","Valor com desconto (R$)",m&&numBR(m[1]));
+ m=texto.match(/VALOR\s+COM\s+DESCONTO[\s\S]{0,200}?R\$\s?(\d[\d.]*,\d{2})\s+R\$\s?(\d[\d.]*,\d{2})/i); ach("insValorTotal","Valor total a pagar (R$)",m&&numBR(m[2]));
+ m=texto.match(/\b(\d{7})\s+\d{4}\s+[O0]\b/); ach("insAgente","Código do agente validador",m&&m[1]);
+ const kmh=[...texto.matchAll(/(\d{1,3})\s*Km\s*\/?\s*[hi]{1,2}\b/gi)].map(x=>x[1]);
+ if(kmh.length>=1) campos.insVelMedida=kmh[0]+" km/h";
+ if(kmh.length>=2 && parseInt(kmh[1],10)<parseInt(kmh[0],10)) campos.insTolerancia=kmh[1]+" km/h";
+ if(kmh.length>=3) campos.insVelConsiderada=kmh[2]+" km/h";
+ if(kmh.length>=4) campos.insVelLimite=kmh[3]+" km/h";
+ let tipo=(kmh.length>=1||/VELOC|EXCESSO|RADAR/i.test(texto))?"velocidade":(TIPO_COD[cod]||"");
+ if(!tipo){const l=texto.toLowerCase();
+  tipo=/cinto/.test(l)?"cinto":/acostamento/.test(l)?"acostamento":/sem[aá]foro|sinal vermelho/.test(l)?"sinal":/estacionament/.test(l)?"estacionamento":/faixa/.test(l)?"faixa":"";}
+ if(!Object.keys(campos).length) return null;
+ const conhecido=/auto|data|hora|placa|modelo|condutor|cpf|org[aã]o|valor|local|prazo|c[oó]digo|notifica|expedi|equipamento|artigo|pontos|agente|veloc|toler|limite|considerada|infra|ve[ií]culo|renavam|propriet|cnpj|recurso|protocolo|documento|ait|medida/i;
+ const extras=[]; const re=/^\s*([A-Za-zÀ-ú][A-Za-zÀ-ú .º°\/-]{3,40}?)\s*:\s*([^\n]{2,80})$/gm; let x;
+ while((x=re.exec(texto))&&extras.length<15){const rot=x[1].trim(), val=x[2].trim(); if(!conhecido.test(rot)&&!extras.some(e=>normalizar(e.nome)===normalizar(rot))) extras.push({nome:rot,valor:val});}
+ return {campos,faltou,tipo,extras};
+}
+async function lerTextoPdf(pdf){
+ let t="";
+ for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i); const c=await pg.getTextContent(); t+=c.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join("");}
+ return t;
+}
+async function ocrPdf(pdf){
+ let t="";
+ const n=Math.min(pdf.numPages,3);
+ for(let i=1;i<=n;i++){
+  const pg=await pdf.getPage(i); const vp=pg.getViewport({scale:3});
+  const cv=document.createElement("canvas"); cv.width=vp.width; cv.height=vp.height;
+  await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+  const r=await Tesseract.recognize(cv,"por",{logger:m=>{ const pct=Math.round((((i-1)+(m.progress||0))/n)*90)+5; $("insPdfBarra").value=pct; $("insPdfAviso").textContent="Lendo a imagem, página "+i+" de "+n+" ("+(m.status||"")+")..."; }});
+  t+=r.data.text+"\n";
+ }
+ return t;
+}
+async function lerPdfMulta(){
+ const f=$("insPdf").files[0]; if(!f) return;
+ const aviso=$("insPdfAviso"); aviso.textContent="Lendo o PDF..."; $("insPdfBarra").style.display="block"; $("insPdfBarra").value=5;
+ pdfAtual=null;
+ pdfAtual={nome:f.name,dados:await new Promise(res=>{const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(f);})};
+ let texto="", pdf=null;
+ try{
+  if(typeof pdfjsLib==="undefined") throw new Error("biblioteca");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+  texto=await lerTextoPdf(pdf);
+ }catch(e){ texto=""; }
+ if(texto.trim().length<30 && pdf){
+  try{
+   if(typeof Tesseract==="undefined") throw new Error("ocr");
+   aviso.textContent="O PDF é uma imagem. Lendo a imagem (pode levar de 20 a 60 segundos)...";
+   texto=await Promise.race([ocrPdf(pdf),new Promise((_,rej)=>setTimeout(()=>rej(new Error("tempo")),150000))]);
+  }catch(e){ texto=""; }
+ }
+ $("insPdfBarra").style.display="none";
+ const r=extrairMulta(texto);
+ if(!r){ aviso.textContent="Não consegui ler este PDF. Verifique a conexão com a internet e tente de novo, ou preencha os campos à mão."; return; }
+ if(r.tipo&&TIPOS[r.tipo]) $("insTipo").value=r.tipo;
+ renderInsere(true);
+ Object.keys(r.campos).forEach(id=>{const el=$(id); if(el) el.value=r.campos[id];});
+ const esperados=[["insAit","Número do AIT"],["insCodigo","Código da infração"],["insData","Data da infração"],["insHora","Horário"],["insPlaca","Placa"],["insModelo","Modelo do veículo"],["insCondutor","Nome do condutor"],["insOrgao","Órgão autuador"],["insValor","Valor (R$)"],["insLocal","Local"],["insPrazo","Prazo final para defesa"]];
+ if(r.tipo==="velocidade") esperados.push(["insVelMedida","Velocidade medida"],["insVelConsiderada","Velocidade considerada"],["insVelLimite","Limite regulamentado"]);
+ const naoLidos=[];
+ esperados.forEach(([id,rot])=>{const el=$(id); if(el&&!el.value){naoLidos.push(rot); el.style.borderColor="#b83232"; el.style.background="#fff3f3"; el.addEventListener("input",()=>{el.style.borderColor="";el.style.background="";});}});
+ let msg="Preenchi "+(esperados.length-naoLidos.length)+" de "+esperados.length+" campos principais.";
+ msg+=r.tipo?" Tipo identificado: "+TIPOS[r.tipo].nome+".":" Não identifiquei o tipo de infração: escolha abaixo.";
+ if(naoLidos.length) msg+=" NÃO CONSEGUI LER: "+naoLidos.join(", ")+". Esses campos estão em vermelho: preencha à mão.";
+ sincExtras();
+ let novos=0;
+ (r.extras||[]).forEach(e=>{ if(!extrasInsere.some(x=>normalizar(x.nome)===normalizar(e.nome))){ extrasInsere.push({nome:e.nome,valor:e.valor}); novos++; } });
+ if(novos){ desenharExtras(); msg+=" Criei "+novos+" campo(s) novo(s) a partir do PDF: confira os que estão em vermelho."; }
+ aviso.textContent=msg;
+}
+function usarMultaNaDefesa(id){
+ const x=lista(KEYI).find(a=>a.id===id); if(!x) return;
+ document.querySelector('.aba[data-aba="defesa"]').click();
+ const e=x.extras||{}, soNum=s=>String(s||"").replace(/[^\d,.]/g,"");
+ $("auto").value=x.ait||""; $("codigo").value=x.codigo||""; $("data").value=x.data||""; $("hora").value=x.hora||"";
+ $("tipo").value=x.tipo||"outro"; mostrarPerguntas();
+ $("placa").value=x.placa||""; $("veiculo").value=x.modelo||""; $("motorista").value=x.condutor||""; $("cpf").value=x.cpf||"";
+ $("orgao").value=x.orgao||""; $("local").value=x.local||""; $("dataRecebimento").value=x.recebimento||""; $("prazo").value=x.prazo||"";
+ if(x.tipo==="velocidade"){ $("velMedida").value=soNum(e["Velocidade medida"]); $("velConsiderada").value=soNum(e["Velocidade considerada"]); $("velLimite").value=soNum(e["Limite regulamentado"]); }
+ window.scrollTo({top:0,behavior:"smooth"});
+ alert("Multa carregada na aba Defesa. Confira os campos antes de gerar o ofício.");
+}
+function baixarPdfMulta(id){
+ const x=lista(KEYI).find(a=>a.id===id);
+ if(!x||!x.pdf) return alert("Esta infração não tem PDF salvo.");
+ const a=document.createElement("a"); a.href=x.pdf.dados; a.download=x.pdf.nome||"multa.pdf"; a.click();
+}
+
+// ---------- relatórios
+function gerarRelatorios(){
+ const ano=$("rAno").value, tiposSel=tiposRelSel(), todosTipos=tiposSel.length===Object.keys(TIPOS).length;
+ const meses=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+ const filtradas=lista(KEYI).filter(x=>x.data.startsWith(ano)&&(todosTipos||tiposSel.includes(x.tipo)));
+ const cont=Array(12).fill(0), val=Array(12).fill(0);
+ filtradas.forEach(x=>{const m=parseInt(x.data.slice(5,7),10)-1;cont[m]++;val[m]+=Number(x.valor||0)});
+ ultimoRel=filtradas;
+ const total=filtradas.length, somaValor=val.reduce((a,b)=>a+b,0);
+ const porPlaca={}; filtradas.forEach(x=>{porPlaca[x.placa]=(porPlaca[x.placa]||0)+1});
+ const ranking=Object.entries(porPlaca).sort((a,b)=>b[1]-a[1]);
+ const nomeTipo=todosTipos?"todas as infrações":tiposSel.map(k=>TIPOS[k]?TIPOS[k].nome.toLowerCase():k).join(", ");
+ const resumoHtml=`<h2>Quantidade de ${nomeTipo} em ${ano}</h2>
+ <p>Total no ano: ${total} ocorrência(s). Valor somado: R$ ${somaValor.toFixed(2)}.</p>
+ <table><tr><th>Mês</th><th>Quantidade</th><th>Valor (R$)</th></tr>
+ ${meses.map((m,i)=>`<tr><td>${m}</td><td>${cont[i]}</td><td>${val[i].toFixed(2)}</td></tr>`).join("")}</table>
+ <h2>Ranking por placa</h2>
+ ${ranking.length?`<table><tr><th>Placa</th><th>Quantidade</th></tr>${ranking.map(r=>`<tr><td>${escapar(r[0])}</td><td>${r[1]}</td></tr>`).join("")}</table>`:"<p>Nenhuma ocorrência neste período.</p>"}`;
+ const partes={resumo:resumoHtml, infratores:tabelaInfratores(filtradas), duplicadas:tabelaDuplicadas(filtradas), condutores:tabelaCondutores(filtradas), detalhada:tabelaDetalhada(filtradas), tipo:tabelaPorTipo(filtradas)};
+ const nomesSec={resumo:"Resumo mensal e ranking por placa", infratores:"Maiores infratores e infrações repetidas", duplicadas:"Multas duplicadas", condutores:"Multas por condutor", detalhada:"Todas as infrações por condutor", tipo:"Totais por tipo de infração"};
+ const caixasHtml=Object.keys(nomesSec).map(k=>`<label><input type="checkbox" checked data-k="${k}" onchange="secaoMarcar(this)" style="width:auto;margin-right:6px"> ${nomesSec[k]}</label>`).join("");
+ $("relatorioSaida").innerHTML=`<div class="naoimp" style="margin-bottom:12px"><button type="button" class="gray" onclick="toggleDrop('partesDrop')">Partes do relatório para impressão ▼</button><div id="partesDrop" style="display:none;background:#fff;border:1px solid #bbc7d5;border-radius:6px;padding:8px 10px;margin-top:6px"><p class="small">Desmarcadas somem da tela e da impressão.</p>${caixasHtml}</div></div>`+
+  Object.keys(partes).map(k=>`<div data-sec="${k}">${partes[k]}</div>`).join("");
+}
+
+// ---------- acesso e instruções
+const KEYT="defesas_v2_tokens", KEYA="defesas_v2_adminhash";
+const SLIDES=[
+ {t:"1. Entrar no sistema",x:"Ao abrir, digite o token de acesso que o administrador enviou. Se for o administrador, use a senha de administrador. Na primeira vez, o sistema pede para criar essa senha (mínimo de 6 caracteres). Guarde a senha: ela não vai no backup."},
+ {t:"2. Órgão e veículo",x:"Na aba Defesa / Ofício, em 1, escolha ou digite o órgão autuador e a fase do processo (Defesa Prévia, JARI ou CETRAN). Em 2, escolha um veículo salvo e clique em CARREGAR, ou preencha a placa e clique em SALVAR VEÍCULO (CADASTRAR NOVO). Para um tipo de veículo novo, use SALVAR TIPO."},
+ {t:"3. Dados da infração",x:"Em 3, escolha o tipo de infração e preencha auto, código, data, hora, local, datas de recebimento e prazo. O campo Código sugere o código de referência do tipo, mas confira sempre com o auto original. Os campos de velocidade só aparecem para excesso de velocidade."},
+ {t:"3A. Insere infração por PDF",x:"Na aba Insere infração, escolha o tipo e carregue o PDF da multa. Aguarde a barra de leitura (se o PDF for imagem, a leitura demora mais). Os campos que o sistema preencheu aparecem normais; os que não leu ficam em vermelho, e você preenche à mão. Campos novos encontrados no PDF também aparecem em vermelho, para conferência. Quando o campo estiver preenchido, o vermelho some. Confira tudo e clique em SALVAR INFRAÇÃO. O PDF fica guardado junto com a multa."},
+ {t:"3B. Campo não reconhecido",x:"Se faltar um campo na aba Insere infração, digite o nome e o valor em ADICIONAR CAMPO NÃO RECONHECIDO. O campo fica salvo para aquele tipo de infração e aparece nas próximas vezes."},
+ {t:"4. Versão do condutor",x:"Em 4, responda ao questionário do tipo de infração conforme o condutor relatou. Escreva o relato livre dele e, se ele contestar algum ponto, escreva no campo de pontos contestados. Só as perguntas respondidas entram no texto. Os pedidos e as testemunhas também podem ser preenchidos aqui."},
+ {t:"5. Análise e geração",x:"Clique em ANALISAR MULTA para ver o que falta e o que pode ser questionado antes de gerar. Depois clique em GERAR DEFESA / OFÍCIO. O texto traz a análise do depoimento do condutor, com o artigo do CTB do tipo de infração. Confira o texto antes de usar."},
+ {t:"6. Word, PDF e texto",x:"Com o texto gerado, use BAIXAR EM WORD (.doc) para editar no Word, IMPRIMIR / SALVAR EM PDF para o PDF, COPIAR TEXTO ou BAIXAR TXT. Se o Word ficar com espaçamento estranho, baixe de novo com a versão mais recente do sistema."},
+ {t:"7. Salvar a multa",x:"Clique em SALVAR ESTA MULTA EM MULTAS REGISTRADAS para guardar a multa com a situação e o prazo. Se o auto já existir (mesmo número e mesmo órgão), o sistema avisa e pode atualizar o registro."},
+ {t:"8. Multas registradas",x:"Nessa aba ficam todas as multas salvas. Use o filtro para achar uma multa. Em cada linha: USAR NA DEFESA leva a multa para a aba Defesa já preenchida; PDF baixa o recibo guardado; Editar carrega a multa para corrigir; Excluir apaga a multa (não tem volta). Pelo formulário da mesma aba, você também pode cadastrar ou editar multas e mudar a situação."},
+ {t:"9. Relatórios",x:"Escolha o ano e os tipos de infração, e clique em ATUALIZAR. Aparecem os relatórios de infratores, de duplicidades, de condutores, detalhado e por tipo, com valores por mês. Para levar os dados para outro programa, use EXPORTAR EXCEL (.XLSX) ou EXPORTAR CSV."},
+ {t:"10. Dashboard",x:"O painel mostra os números e gráficos das multas. Os gráficos dependem da internet para carregar."},
+ {t:"11. Configurações",x:"Aqui ficam o logotipo (e a opção de remover), os tokens de acesso (só o administrador gera e revoga), o EXPORTAR BACKUP COMPLETO e o IMPORTAR BACKUP. Faça o backup antes de trocar de arquivo, de navegador ou de computador, e antes de desligar o computador."},
+ {t:"12. Backup e cuidado",x:"Os dados ficam guardados só neste navegador e neste arquivo. Se você abrir o sistema em outro arquivo ou outro navegador, a lista vai aparecer vazia: importe o backup para ver os dados. Faça o backup sempre que cadastrar muitas multas."}
+];
+let slideAtual=0;
+function abrirInstrucoes(){slideAtual=0;mostrarSlide();$("instrucoesOverlay").classList.add("open");}
+function fecharInstrucoes(){$("instrucoesOverlay").classList.remove("open");}
+function mostrarSlide(){
+ const s=SLIDES[slideAtual];
+ $("slideTitulo").textContent=s.t; $("slideTexto").textContent=s.x;
+ $("slideNum").textContent=(slideAtual+1)+" de "+SLIDES.length;
+ $("slideAnt").disabled=slideAtual===0;
+ $("slideProx").textContent=slideAtual===SLIDES.length-1?"Concluir":"Próximo";
+}
+function slideMudar(d){
+ if(slideAtual+d>=SLIDES.length){fecharInstrucoes();return;}
+ slideAtual=Math.max(0,slideAtual+d); mostrarSlide();
+}
+function sessaoAtual(){return sessionStorage.getItem("defesas_v2_sessao")||""}
+async function hashSenha(s){
+ const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+ return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const SUPA_URL="https://mxinryynszemwspojobz.supabase.co";
+const SUPA_KEY="sb_publishable_QXTBVz31sXGVfo3khr-aLw_EdzA8Rns";
+const supa=supabase.createClient(SUPA_URL,SUPA_KEY);
+async function entrar(){
+ const em=v("loginEmail"), s=v("loginSenha"), erro=$("loginErro"); erro.textContent="";
+ if(!em||!s){erro.textContent="Digite o e-mail e a senha.";return;}
+ const {data,error}=await supa.auth.signInWithPassword({email:em,password:s});
+ if(error||!data.session){erro.textContent="E-mail ou senha inválidos.";return;}
+ sessionStorage.setItem("defesas_v2_sessao","admin"); await puxarMultas(); fecharLogin();
+}
+function dataPlanilha(c){
+ if(c===""||c==null) return "";
+ if(typeof c==="number"){const d=XLSX.SSF.parse_date_code(c); if(!d) return ""; return d.y+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0");}
+ if(c instanceof Date) return c.toISOString().slice(0,10);
+ const m=String(c).trim().match(/(\d{2})\/(\d{2})\/(\d{4})/); return m?m[3]+"-"+m[2]+"-"+m[1]:"";
+}
+function horaPlanilha(c){
+ if(typeof c==="number"){const m=Math.round(c*1440); return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
+ return String(c||"").trim();
+}
+function valorPlanilha(c){
+ if(typeof c==="number") return c.toFixed(2);
+ const s=String(c||"").replace(/R\$/g,"").replace(/\s/g,"").replace(/\./g,"").replace(",",".");
+ const n=parseFloat(s); return isNaN(n)?"":n.toFixed(2);
+}
+function tipoPlanilha(nome,art){
+ const n=normalizar(nome);
+ if(!n) return tipoPorArtigo(art);
+ const chave=Object.keys(TIPOS).find(t=>normalizar(TIPOS[t].nome)===n||t===n);
+ if(chave) return chave;
+ if(n.includes("radar")||n.includes("velocidade")) return "velocidade";
+ if(n.includes("sinal")) return "sinal";
+ if(n.includes("cinto")) return "cinto";
+ return tipoPorArtigo(art);
+}
+function tipoPorArtigo(texto){
+ const m=String(texto||"").match(/(\d{2,3})/); if(!m) return "";
+ return Object.keys(ENQ).find(t=>ENQ[t].artigo&&ENQ[t].artigo.indexOf("Art. "+m[1]+" ")===0)||"";
+}
+async function importarPlanilha(){
+ if(!exigeLogin()) return;
+ const f=$("insXlsx").files[0]; if(!f) return;
+ const aviso=$("insXlsxAviso");
+ if(typeof XLSX==="undefined"){aviso.textContent="Não consegui carregar o leitor de planilha. Verifique a conexão com a internet."; return;}
+ aviso.textContent="Lendo a planilha..."; const bar=$("xlsxBarra"); bar.style.display="block"; bar.value=5;
+ try{
+  const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:"array"});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true});
+  const cab=(rows[0]||[]).map(h=>normalizar(h));
+  const col=chaves=>cab.findIndex(h=>chaves.some(k=>h.indexOf(k)>=0));
+  const C={ait:col(["auto de infracao"]),orgao:col(["orgao autuador"]),placa:col(["placa"]),veiculo:col(["veiculo"]),prop:col(["proprietario"]),data:col(["data da infracao"]),hora:col(["hora"]),local:col(["local"]),codigo:col(["codigo"]),descricao:col(["descricao"]),artigo:col(["artigo"]),tipo:col(["tipo de infracao"]),valor:col(["valor"]),notif:col(["data da notificacao"]),prazo:col(["prazo defesa"]),situacao:col(["situacao"]),obs:col(["observacoes"]),depo:col(["depoimento"])};
+  if(C.ait<0||C.placa<0||C.data<0){aviso.textContent="A planilha não tem as colunas mínimas: Auto de infração, Placa e Data da infração."; return;}
+  const g=(r,k)=>C[k]>=0?r[C[k]]:"";
+  const a=lista(KEYI);
+  const existentes=new Set(a.map(x=>normalizar(x.ait)+"|"+normalizar(x.orgao)));
+  let novas=0, repetidas=0, semAit=0;
+  for(let i=1;i<rows.length;i++){
+   bar.value=5+Math.round(85*i/rows.length);
+   const r=rows[i]; const ait=String(g(r,"ait")||"").trim();
+   if(!ait){ if(r.some(c=>String(c).trim()!=="")) semAit++; continue; }
+   const orgao=String(g(r,"orgao")||"").trim();
+   const chave=normalizar(ait)+"|"+normalizar(orgao);
+   if(existentes.has(chave)){repetidas++; continue;}
+   existentes.add(chave);
+   const art=String(g(r,"artigo")||"").trim();
+   a.push({id:String(Date.now())+Math.random().toString().slice(2,7)+i, ait, data:dataPlanilha(g(r,"data")), hora:horaPlanilha(g(r,"hora")), tipo:tipoPlanilha(g(r,"tipo"),art), placa:placaNorm(g(r,"placa")), modelo:String(g(r,"veiculo")||"").trim(), condutor:String(g(r,"prop")||"").trim(), cpf:"", orgao, valor:valorPlanilha(g(r,"valor")), local:String(g(r,"local")||"").trim(), recebimento:dataPlanilha(g(r,"notif")), prazo:dataPlanilha(g(r,"prazo")), situacao:String(g(r,"situacao")||"").trim(), protocolo:"", obs:String(g(r,"obs")||"").trim(), codigo:String(g(r,"codigo")||"").trim(), extras:{descricao:String(g(r,"descricao")||"").trim(), artigo:art, depoimento:String(g(r,"depo")||"").trim()}, atualizadoEm:new Date().toISOString()});
+   novas++;
+  }
+  bar.value=95; aviso.textContent="Salvando "+novas+" multa(s)...";
+  if(novas&&!gravar(KEYI,a)){aviso.textContent="Não consegui salvar as multas."; bar.style.display="none"; return;}
+  desenharInfracoes(); preencherSelects();
+  bar.value=100; const txtFinal=(novas?"Arquivo salvo. ":"Nada novo para salvar. ")+"Importadas: "+novas+". Já existentes, ignoradas: "+repetidas+(semAit?". Linhas sem AIT: "+semAit:"")+"."; setTimeout(()=>{bar.style.display="none"; aviso.textContent=txtFinal;},7000);
+ }catch(e){aviso.textContent="Erro ao ler a planilha: "+e.message; $("xlsxBarra").style.display="none";}
+}
+async function verLixeira(){
+ if(!exigeLogin()) return;
+ const box=$("lixeiraBox");
+ const {data,error}=await db().from("multas_lixeira").select("id,dados,apagado_em").order("id",{ascending:false});
+ if(error) return alert("Erro ao abrir a lixeira: "+error.message);
+ if(!data.length){box.innerHTML="<p class='small'>A lixeira está vazia.</p>"; return;}
+ box.innerHTML="<h3>Lixeira</h3>"+data.map(r=>`<div class="small">${txt(r.dados.ait)} | ${txt(r.dados.placa)} | ${txt(r.dados.condutor)} | apagado em ${new Date(r.apagado_em).toLocaleString("pt-BR")} <button class="green" onclick="restaurarDaLixeira(${r.id})">RESTAURAR</button></div>`).join("");
+}
+async function restaurarDaLixeira(lid){
+ if(!exigeLogin()) return;
+ const {data,error}=await db().from("multas_lixeira").select("dados").eq("id",lid).single();
+ if(error||!data) return alert("Não encontrei este registro na lixeira.");
+ const a=lista(KEYI); if(!a.find(x=>x.id===data.dados.id)) a.push(data.dados);
+ if(!gravar(KEYI,a)) return;
+ const {error:e2}=await db().from("multas_lixeira").delete().eq("id",lid);
+ if(e2) alert("Restaurada, mas não consegui tirar da lixeira: "+e2.message);
+ desenharInfracoes(); preencherSelects(); verLixeira();
+}
+function clienteToken(c){ return supabase.createClient(SUPA_URL,SUPA_KEY,{global:{headers:{"x-token":c}},auth:{persistSession:false,autoRefreshToken:false}}); }
+let cliTok=null, cliTokCod=null;
+function db(){ const t=sessionStorage.getItem("defesas_v2_token"); if(!t||sessaoAtual()!=="usuario") return supa; if(cliTokCod!==t){cliTok=clienteToken(t); cliTokCod=t;} return cliTok; }
+let filaSync=Promise.resolve();
+function sincronizarMultas(lst){
+ const copia=JSON.parse(JSON.stringify(lst));
+ filaSync=filaSync.then(()=>executarSync(copia));
+ return filaSync;
+}
+async function executarSync(lst){
+ if(!sessaoAtual()) return;
+ const {error:e1}=await db().from("multas").delete().gt("id",0);
+ if(e1){alert("Erro ao salvar no banco: "+e1.message);return;}
+ if(lst.length){
+  const {error:e2}=await db().from("multas").insert(lst.map(x=>({numero_auto:x.ait||null,tipo_infracao:x.tipo||null,situacao:x.situacao||null,dados:x})));
+  if(e2) alert("Erro ao salvar no banco: "+e2.message);
+ }
+}
+async function puxarMultas(){
+ const {data,error}=await db().from("multas").select("dados").order("id",{ascending:true});
+ if(error){alert("Erro ao carregar do banco: "+error.message);return;}
+ localStorage.setItem(KEYI,JSON.stringify((data||[]).map(r=>r.dados)));
+ desenharInfracoes(); preencherSelects();
+}
+function fecharLogin(){
+ $("loginOverlay").classList.remove("open"); $("loginSenha").value=""; $("loginSenha2").value="";
+ atualizarSessao(); aplicarPermissoes();
+}
+function iniciarLogin(){
+ $("loginSenha2").style.display="none";
+ $("loginDica").textContent="Administrador: entre com o e-mail e a senha do Supabase. Usuários: digite o token.";
+ atualizarSessao(); aplicarPermissoes();
+}
+function atualizarSessao(){
+ const s=sessaoAtual();
+ const selo=$("selo"); selo.style.display=s?"inline-block":"none"; selo.textContent=s==="admin"?"ADMIN":"USUÁRIO";
+ $("btnEntrar").style.display=s?"none":""; $("btnSair").style.display=s?"":"none";
+}
+function aplicarPermissoes(){
+ const adm=sessaoAtual()==="admin";
+ $("secaoTokens").style.display=adm?"block":"none";
+ if(adm) desenharTokens();
+}
+function sair(){sessionStorage.removeItem("defesas_v2_sessao"); sessionStorage.removeItem("defesas_v2_token"); supa.auth.signOut().finally(()=>location.reload());}
+function abrirLogin(){
+ $("wrapSenha2").style.display="none";
+ $("loginDica").textContent="Administrador: entre com o e-mail e a senha do Supabase. Usuários: digite o token.";
+ $("loginErro").textContent=""; $("tokenErro").textContent="";
+ mostrarAbaLogin("admin");
+ $("loginOverlay").classList.add("open");
+ setTimeout(()=>{const c=$("boxToken").style.display==="block"?$("tokenInput"):$("loginSenha"); c.focus();},100);
+}
+function mostrarAbaLogin(aba){
+ $("boxAdmin").style.display=aba==="admin"?"block":"none";
+ $("boxToken").style.display=aba==="token"?"block":"none";
+ $("abaAdmin").className=aba==="admin"?"blue":"gray";
+ $("abaToken").className=aba==="token"?"blue":"gray";
+ $("loginErro").textContent=""; $("tokenErro").textContent="";
+}
+function toggleSenha(id,btn){const i=$(id); i.type=i.type==="password"?"text":"password";}
+async function entrarToken(){
+ const c=v("tokenInput").toUpperCase();
+ if(!c) return ($("tokenErro").textContent="Digite o token.");
+ $("tokenErro").textContent="Conferindo...";
+ const {data,error}=await clienteToken(c).rpc("token_valido");
+ if(error||data!==true){ $("tokenErro").textContent="Token inválido ou revogado."; return; }
+ sessionStorage.setItem("defesas_v2_token",c);
+ sessionStorage.setItem("defesas_v2_sessao","usuario");
+ cliTokCod=null;
+ await puxarMultas(); fecharLogin();
+}
+function exigeLogin(){
+ if(sessaoAtual()) return true;
+ abrirLogin(); return false;
+}
+async function gerarToken(){
+ if(sessaoAtual()!=="admin") return;
+ const ch="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const arr=new Uint32Array(4); crypto.getRandomValues(arr);
+ let r=""; for(const n of arr) r+=ch[n%ch.length];
+ const codigo="SESMA-"+new Date().getFullYear()+"-"+r;
+ const {error}=await supa.from("tokens_acesso").insert({codigo});
+ if(error) return alert("Erro ao criar o token: "+error.message);
+ await desenharTokens(); alert("Token criado: "+codigo+". Guarde este código para entregar ao usuário.");
+}
+async function revogarToken(id){
+ if(sessaoAtual()!=="admin") return;
+ if(!confirm("Revogar este token? O usuário perde o acesso.")) return;
+ const {error}=await supa.from("tokens_acesso").update({revogado:true}).eq("id",id);
+ if(error) return alert("Erro ao revogar: "+error.message);
+ desenharTokens();
+}
+async function desenharTokens(){
+ if(sessaoAtual()!=="admin") return;
+ const {data,error}=await supa.from("tokens_acesso").select("id,codigo,criado_em,revogado").order("id",{ascending:false});
+ if(error){ $("tabelaTokens").textContent="Erro ao carregar os tokens: "+error.message; return; }
+ $("tabelaTokens").innerHTML=data.length?"<table><tr><th>Token</th><th>Criado em</th><th>Situação</th><th>Ações</th></tr>"+data.map(t=>`<tr><td>${txt(t.codigo)}</td><td>${new Date(t.criado_em).toLocaleString("pt-BR")}</td><td>${t.revogado?"Revogado":"Ativo"}</td><td>${t.revogado?"":`<button class="red" onclick="revogarToken(${t.id})">Revogar</button>`}</td></tr>`).join("")+"</table>":"Nenhum token criado ainda.";
+}
+
+// ---------- inicialização
+preencherSelects(); mostrarPerguntas(); mostrarAmbulancia(); carregarLogo(); atualizarSugestaoCodigo();
+migrarMultas(); desenharInfracoes(); desenharHistorico();
+$("arqBackup").addEventListener("change",importarBackup);
+restaurarRascunho(true); ligarRascunhoAutomatico(); iniciarLogin();
+supa.auth.getSession().then(({data})=>{const s=sessaoAtual(); if((s==="admin"&&data.session)||(s==="usuario"&&sessionStorage.getItem("defesas_v2_token"))) puxarMultas();});
+document.getElementById("arqRascunho").addEventListener("change",carregarRascunhoArquivo);
+$("perguntas").addEventListener("change",e=>{if(e.target.id==="q_quemSemCinto")atualizarSugestaoCodigo();});
+</script>
+</body>
+</html>
